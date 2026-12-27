@@ -31,8 +31,8 @@ if (drawn.length) {
   const waits = drawn.map((e) => e.waited_ms).sort((a, b) => a - b);
   console.log(`  Time to draw a step:     ${waits[0]} to ${waits.at(-1)} ms`);
 }
-const asked = of("question_shown").map((e) => [e.step, drawn.find((d) => d.step === e.step)]).filter(([, d]) => d);
-if (asked.length) console.log(`  Drawing to question:     ${asked.map(([step, d]) => `${((Date.parse(of("question_shown").find((e) => e.step === step).at) - Date.parse(d.at)) / 1000).toFixed(0)}s`).join(", ")}`);
+const held = sent.map((e) => e.waited_for_voice_ms).filter(Boolean);
+if (held.length) console.log(`  Boards held for the voice: ${held.length}, for ${(Math.min(...held) / 1000).toFixed(1)} to ${(Math.max(...held) / 1000).toFixed(1)}s`);
 console.log("  From one drawing to Claude's next call (explaining, your answer and thinking together):");
 for (const e of drawn) {
   const next = sent.find((s) => s.step === e.step + 1);

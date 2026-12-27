@@ -1,60 +1,23 @@
 [
-  {
-    "title": "Adding: put groups together",
-    "blocks": [
-      { "type": "dots", "groups": [3, 2], "sign": "+", "text": "3 + 2 = 5" },
-      { "type": "text", "text": "Quick way: start at the bigger number and count on." }
-    ],
-    "say": "Look at the dots. Here are three, and here are two more. Put them together and count: there are five. So three plus two is five. A quick way is to start at the bigger number, three, and count on: four, five.",
-    "question": "What is 4 + 3?",
-    "options": ["6", "7", "8"]
-  },
-  {
-    "title": "Taking away: count what is left",
-    "blocks": [
-      { "type": "dots", "groups": [5], "crossed": 2, "text": "5 − 2 = 3" },
-      { "type": "text", "text": "Taking away undoes adding." }
-    ],
-    "say": "We start with five dots, and two are crossed out. Count what is left: three. So five minus two is three. Taking away undoes adding.",
-    "question": "What is 9 − 4?",
-    "options": ["4", "5", "6"]
-  },
-  {
-    "title": "Multiplying: the same group, again and again",
-    "blocks": [
-      { "type": "text", "text": "3 groups, with 4 in each group" },
-      { "type": "dots", "groups": [4, 4, 4], "text": "3 × 4 = 12" }
-    ],
-    "say": "Here are three groups, and each group has four dots. Four and four and four make twelve. So three times four is twelve. Multiplying is a quick way to add the same number again and again.",
-    "question": "How many are 2 groups of 5?",
-    "options": ["7", "10", "12"]
-  },
-  {
-    "title": "Sharing: everybody gets the same",
-    "blocks": [
-      { "type": "text", "text": "Share 12 among 3 people" },
-      { "type": "dots", "groups": [4, 4, 4], "text": "12 ÷ 3 = 4" }
-    ],
-    "say": "Now we share twelve dots among three people, and everybody gets the same. Look at one group: each person gets four. So twelve divided by three is four.",
-    "question": "2 friends share 10 sweets. How many does each get?",
-    "options": ["4", "5", "8"]
-  },
-  {
-    "title": "They come in pairs",
-    "blocks": [
-      { "type": "table", "rows": [["Do", "Undo"], ["3 + 2 = 5", "5 − 2 = 3"], ["3 × 4 = 12", "12 ÷ 3 = 4"]] },
-      { "type": "text", "text": "To check an answer, undo it." }
-    ],
-    "say": "Look at the first line. Three plus two is five, and five minus two brings us back to three. Multiplying and dividing undo each other in the same way. So you can check an answer: just undo it.",
-    "question": "How can you check that 9 − 4 is 5?"
-  },
-  {
-    "title": "Two steps: 2 bags of 5 sweets, you eat 3",
-    "blocks": [
-      { "type": "dots", "groups": [5, 5], "crossed": 3 },
-      { "type": "bullets", "items": ["First multiply: 2 × 5 = 10", "Then take away: 10 − 3 = 7"] }
-    ],
-    "say": "You have two bags, with five sweets in each. First multiply: two times five is ten. Then you eat three, so take away: ten minus three is seven. Seven sweets are left.",
-    "question": "You buy 2 boxes of 6 eggs. You cook 3. How many eggs are left?"
-  }
+  {"title": "Adding: put groups together", "blocks": [{"type": "dots", "groups": [3, 2], "sign": "+"}], "say": "Here are three dots. And here are two more dots."},
+  {"title": "Adding: put groups together", "blocks": [{"type": "dots", "groups": [5], "text": "3 + 2 = 5"}], "say": "Put them together and count them all. There are five. So three plus two is five."},
+  {"title": "A quick way: count on", "blocks": [{"type": "boxes", "items": ["3", "4", "5"], "connect": "arrows"}], "say": "Here is a quick way. Start at the bigger number, three, and count on: four, five."},
+  {"question": "What is 4 + 3?", "options": ["6", "7", "8"]},
+  {"title": "Taking away: count what is left", "blocks": [{"type": "dots", "groups": [5], "text": "5"}], "say": "Now we start with five dots."},
+  {"title": "Taking away: count what is left", "blocks": [{"type": "dots", "groups": [5], "crossed": 2, "text": "5 − 2 = 3"}], "say": "We cross out two. Count what is left: three. So five minus two is three."},
+  {"question": "What is 9 − 4?", "options": ["4", "5", "6"]},
+  {"title": "Multiplying: the same group, again and again", "blocks": [{"type": "dots", "groups": [4, 4, 4]}, {"type": "text", "text": "3 groups, with 4 in each group"}], "say": "Here are three groups, and each group has four dots."},
+  {"title": "Multiplying: the same group, again and again", "blocks": [{"type": "dots", "groups": [4, 4, 4], "sign": "+", "text": "4 + 4 + 4 = 12"}], "say": "Four and four and four make twelve."},
+  {"title": "Multiplying: the same group, again and again", "blocks": [{"type": "dots", "groups": [4, 4, 4], "text": "3 × 4 = 12"}], "say": "We can say it in a quicker way: three times four is twelve."},
+  {"question": "How many are 2 groups of 5?", "options": ["7", "10", "12"]},
+  {"title": "Sharing: everybody gets the same", "blocks": [{"type": "dots", "groups": [12]}, {"type": "text", "text": "Share 12 among 3 people"}], "say": "Now we have twelve dots, and we share them among three people."},
+  {"title": "Sharing: everybody gets the same", "blocks": [{"type": "dots", "groups": [4, 4, 4], "text": "12 ÷ 3 = 4"}], "say": "Everybody gets the same. Each person gets four. So twelve divided by three is four."},
+  {"question": "2 friends share 10 sweets. How many does each get?", "options": ["4", "5", "8"]},
+  {"title": "They come in pairs", "blocks": [{"type": "table", "rows": [["Do", "Undo"], ["3 + 2 = 5", "5 − 2 = 3"]]}], "say": "Three plus two is five. Take the two away again, and we are back at three."},
+  {"title": "They come in pairs", "blocks": [{"type": "table", "rows": [["Do", "Undo"], ["3 × 4 = 12", "12 ÷ 3 = 4"]]}], "say": "Multiplying and dividing undo each other in the same way."},
+  {"title": "Check your answer", "blocks": [{"type": "text", "text": "To check an answer, undo it."}], "say": "So you can check any answer. Just undo it."},
+  {"question": "How can you check that 9 − 4 is 5?"},
+  {"title": "Two steps: 2 bags of 5 sweets, you eat 3", "blocks": [{"type": "dots", "groups": [5, 5], "text": "2 × 5 = 10"}], "say": "You have two bags, with five sweets in each. First multiply: two times five is ten."},
+  {"title": "Two steps: 2 bags of 5 sweets, you eat 3", "blocks": [{"type": "dots", "groups": [5, 5], "crossed": 3, "text": "10 − 3 = 7"}], "say": "Then you eat three, so take away: ten minus three is seven. Seven sweets are left."},
+  {"question": "You buy 2 boxes of 6 eggs. You cook 3. How many eggs are left?"}
 ]

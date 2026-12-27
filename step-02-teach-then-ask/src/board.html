@@ -66,10 +66,8 @@ const POLL_MS = 1000;
 
 const app = new App({ name: "Blackboard", version: "0.1.0" }, { availableDisplayModes: ["inline", "fullscreen"] });
 let lessonId = null;
-let received = 0;           // steps that came from the server
-let steps = [];             // what the learner can page through: a drawing and its question are two of them
+let steps = [];             // everything the server has sent
 let shown = 0;              // the one on screen, counted from 1
-let waiting = null;         // the question that will take the place of the drawing
 let inView = true;
 const picked = new Map();   // question -> tapped answer
 
@@ -146,24 +144,6 @@ function show(number) {
   showQuestion(step, number);
 }
 
-// A step with a drawing and a question becomes two: the drawing now, and the question when Claude has explained it.
-function add({ question, options, ...drawing }) {
-  askNow();
-  const n = ++received;
-  if (!question) return steps.push({ ...drawing, n });
-  const asked = { title: "Your turn", blocks: [], question, options, n };
-  if (!drawing.blocks.length) return steps.push(asked);
-  steps.push({ ...drawing, n });
-  waiting = { asked, timer: setTimeout(() => { askNow(); show(steps.length); report("question_shown", question, n); }, drawing.seconds * 1000) };
-}
-
-function askNow() {
-  if (!waiting) return;
-  clearTimeout(waiting.timer);
-  steps.push(waiting.asked);
-  waiting = null;
-}
-
 function showQuestion(step, number) {
   // A question stands alone: the title and the drawing make room for it.
   $("question").hidden = !step.question;
@@ -184,7 +164,7 @@ async function answer(number, option) {
   // sendMessage has to run while the tap is fresh, so it goes first.
   const sent = app.sendMessage({ role: "user", content: [{ type: "text", text: `My answer to "${steps[number - 1].question}" is: ${option}` }] })
     .then((result) => !result?.isError, () => false);
-  report("answer", option, steps[number - 1].n);
+  report("answer", option, number);
   if (!(await sent) && shown === number) $("answer-note").textContent = "Claude did not get your tap. Say your answer aloud.";
 }
 
@@ -205,11 +185,11 @@ function status(message, bad = false) {
 
 async function poll() {
   const onScreen = inView && document.visibilityState === "visible";
-  const result = await app.callServerTool({ name: "board_poll", arguments: { lesson_id: lessonId, have: received, on_screen: onScreen } });
+  const result = await app.callServerTool({ name: "board_poll", arguments: { lesson_id: lessonId, have: steps.length, on_screen: onScreen } });
   if (result.isError) return { stop: true };
   const fresh = result.structuredContent?.steps ?? [];
   if (fresh.length) {
-    fresh.forEach(add);
+    steps.push(...fresh);
     show(steps.length);
   }
   return { again: fresh.length > 0 };

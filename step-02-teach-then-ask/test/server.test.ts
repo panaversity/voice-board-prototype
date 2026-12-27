@@ -128,7 +128,7 @@ test("bad calls are refused with a reason", async () => {
 
 test("every prepared board follows the rules for a new drawing", async () => {
   const id = await startLesson();
-  const results = await Promise.all(boards.map(({ say, ...b }) => call("draw_step", { lesson_id: id, ...b })));
+  const results = await Promise.all(boards.filter((b) => b.blocks).map((b) => call("draw_step", { lesson_id: id, ...b })));
   for (const result of results) expect(result.isError, words(result)).not.toBe(true);
 });
 
@@ -139,14 +139,43 @@ test("Claude gets the whole lesson and the teaching rules", async () => {
   expect(lesson).toMatch(/Don't teach yet/);
 });
 
-test("a prepared board carries its question, and the time to explain the drawing", async () => {
+test("Claude gets the words of one part, and the number of the next board", async () => {
   const id = await startLesson();
   const [answer, drawing] = await Promise.all([call("show_board", { lesson_id: id, board: 1 }), drawStep(id, 2)]);
-  expect(drawing.question).toBe(boards[0].question);
-  expect(drawing.seconds).toBeGreaterThan(10);
   expect(drawing).not.toHaveProperty("say");
   expect(words(answer)).toContain(boards[0].say);
-  expect(words(answer)).toContain(boards[0].question);
+  expect(words(answer)).not.toContain(boards[1].say);
+  expect(words(answer)).toMatch(/in the same turn, call show_board with board 2/);
+});
+
+test("the next board waits until Claude's voice has finished the last part", async () => {
+  const id = await startLesson();
+  await Promise.all([call("draw_step", step(id, { say: "Three words now" })), drawStep(id, 2)]); // 3 words: 2 seconds
+  const spoken = Date.now();
+  const asking = call("ask_question", { lesson_id: id, question: "What is 2 + 2?" });
+  expect(news(await poll(id, 2)).total).toBe(2);
+  await Promise.all([asking, drawStep(id, 3)]);
+  expect(Date.now() - spoken).toBeGreaterThan(1800);
+});
+
+test("a prepared question stands alone, and the board after it starts at once", async () => {
+  const id = await startLesson();
+  const question = boards.findIndex((b) => b.question) + 1;
+  const [asked, drawing] = await Promise.all([call("show_board", { lesson_id: id, board: question }), drawStep(id, 2)]);
+  expect(drawing.blocks).toEqual([]);
+  expect(words(asked)).toMatch(/stop and wait for the answer/);
+  const sent = Date.now();
+  const [next] = await Promise.all([call("show_board", { lesson_id: id, board: question + 1 }), drawStep(id, 3)]);
+  expect(Date.now() - sent).toBeLessThan(1500);
+  expect(words(next)).toMatch(/Yes, that is right/);
+});
+
+test("every part is short, and every question comes after a part", () => {
+  boards.forEach((b, i) => {
+    if (b.question) return expect(boards[i - 1].say, b.question).toBeTruthy();
+    expect(b.say!.split(" ").length, b.say).toBeLessThanOrEqual(18);
+  });
+  expect(boards.at(-1)!.question).toBeTruthy();
 });
 
 test("a question of its own has no drawing", async () => {
@@ -156,22 +185,16 @@ test("a question of its own has no drawing", async () => {
   expect(words(answer)).toMatch(/Only the question is there/);
 });
 
-test("the log says when the question took the place of the drawing, and Claude does not hear it as an answer", async () => {
-  const id = await startLesson();
-  await call("board_event", { lesson_id: id, event: "question_shown", step: 1, detail: "What is 4 + 3?" });
-  const [answer] = await Promise.all([call("draw_step", step(id)), drawStep(id, 2)]);
-  expect(words(answer)).not.toMatch(/tapped/);
-  const events = await (await visit(`/report/test-key?lesson=${id}`)).json<LogLine[]>();
-  expect(events.map((e) => e.type)).toContain("question_shown");
-});
-
 test("every sum on the prepared boards is right", () => {
-  const sums = JSON.stringify(boards).match(/\d+ [+−×÷] \d+ = \d+/g) ?? [];
+  const sums = JSON.stringify(boards).match(/\d+(?: [+−×÷] \d+)+ = \d+/g) ?? [];
   expect(sums.length).toBeGreaterThan(3);
+  const work: Record<string, (a: number, b: number) => number> = { "+": (a, b) => a + b, "−": (a, b) => a - b, "×": (a, b) => a * b, "÷": (a, b) => a / b };
   for (const sum of sums) {
-    const [a, sign, b, , answer] = sum.split(" ");
-    const results: Record<string, number> = { "+": +a + +b, "−": +a - +b, "×": +a * +b, "÷": +a / +b };
-    expect(results[sign], sum).toBe(+answer);
+    const [left, right] = sum.split(" = ");
+    const [first, ...rest] = left.split(" ");
+    let total = +first;
+    for (let i = 0; i < rest.length; i += 2) total = work[rest[i]](total, +rest[i + 1]);
+    expect(total, sum).toBe(+right);
   }
 });
 

@@ -1,6 +1,6 @@
 {
   "name": "voice-board-step-02",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "description": "Step 02: the blackboard teaches first, then shows only the question",
