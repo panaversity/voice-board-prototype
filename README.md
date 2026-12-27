@@ -16,7 +16,7 @@ It is not polished, and it did not have to be. It says what exists, what we want
 
 ## How the steps work
 
-- Each step is one folder with two things in it: **the complete, running code**, and **the prompts to build it yourself** with Claude Code.
+- Each step is one folder with three things in it: **the complete, running code**, **the prompts to build it yourself** with Claude Code, and **a tutorial**, `tutorial.md`, to code it by hand.
 - You can run any step without finishing the ones before it.
 - Each step starts as a copy of the step before, and adds one new idea.
 - Each step's README tells you what is new, how to run it, how to read the code, and how to build it.
@@ -25,7 +25,7 @@ Work through a step in this order:
 
 1. **Run it.** Deploy our code and use it in Claude, so that you know what you are building.
 2. **Read it.** Follow the reading order in the step's README.
-3. **Build it.** Give Claude Code the step's prompts, one at a time, in a folder of your own.
+3. **Build it**, in a folder of your own. Give Claude Code the step's prompts, one at a time, to practise building with AI. Or follow `tutorial.md` and type the code yourself, to understand every line.
 4. **Compare.** Your code will not be the same as ours. Find the differences, and decide which version is better and why.
 
 To see exactly what a step added, compare it with the step before, for example with `git diff --no-index` and the two folder names.

@@ -2,7 +2,7 @@
 
 In step 01, one board held a whole idea and its question. Now the lesson is cut into short parts, and every part has its own board. Claude shows a board, says one or two sentences, and goes on to the next board. When Claude asks a question, only the question is on the board.
 
-This folder has the complete code, and the [prompts to build it yourself](#build-it-yourself) from step 01.
+This folder has the complete code, the [prompts to build it yourself](#build-it-yourself) from step 01 with Claude Code, and a [tutorial to code it by hand](tutorial.md).
 
 ## Why this step matters
 
@@ -87,6 +87,8 @@ Read the changes in this order:
 3. **Cut it smaller.** Split one part into two boards. Is the lesson easier to follow, or too busy?
 
 ## Build it yourself
+
+There are two ways. Use the prompts below to practise building with Claude Code. Follow the [tutorial](tutorial.md) when you want to type the changes by hand and understand every line.
 
 Copy your own step 01 to a new folder, `my-step-02`, and start Claude Code there. If you skipped step 01, copy our `step-01-voice-and-blackboard`. Give Claude one prompt at a time.
 

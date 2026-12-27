@@ -1,6 +1,6 @@
 # Step 01: Voice and blackboard
 
-Claude teaches one short lesson aloud, and draws each idea on a blackboard while it speaks. This folder has the complete code, and the [prompts to build it yourself](#build-it-yourself).
+Claude teaches one short lesson aloud, and draws each idea on a blackboard while it speaks. This folder has the complete code, the [prompts to build it yourself](#build-it-yourself) with Claude Code, and a [tutorial to code it by hand](tutorial.md).
 
 ## Why this step matters
 
@@ -88,6 +88,8 @@ Make one change at a time. Run `npm test`, then `npm run deploy`, and start a ne
 4. **Teach your own lesson.** Replace `lesson/lesson.md` and `lesson/boards.json` with a topic you know well. One test looks for words from our lesson, so change that test too. Change the description of `start_lesson` too, so that Claude knows when to start it.
 
 ## Build it yourself
+
+There are two ways. Use the prompts below to practise building with Claude Code. Follow the [tutorial](tutorial.md) when you want to type the code by hand and understand every line.
 
 Now build the same thing with Claude Code. Make a new folder beside the steps, `my-step-01`, and start Claude Code there. Git ignores folders whose names start with `my-`, so your work stays yours. Don't let Claude read our code, or it will copy it.
 
