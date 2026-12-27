@@ -1,6 +1,6 @@
 # Step 02: Teach, then ask
 
-In step 01, the drawing and the question were on the board together. Now the board does one thing at a time. First it shows what Claude is teaching. When Claude asks a question, the board is wiped, and only the question is there.
+In step 01, the drawing and the question were on the board together. Now the board does one thing at a time. First it shows what Claude is teaching. When Claude asks a question, the board wipes itself, and only the question is there. The learner doesn't have to do anything in between.
 
 This folder has the complete code, and the [prompts to build it yourself](#build-it-yourself) from step 01.
 
@@ -14,13 +14,24 @@ A good teacher wipes the board before a question. If the example stays up, the l
 
 ## What is new
 
-- **A board teaches or asks, never both.** The six prepared boards became twelve: six that teach, each followed by its question.
-- **A new tool, `ask_question`.** Claude uses it for a question of its own, for example in extra practice. `draw_step` can no longer ask.
-- **The tool's answer says what to do next.** After a drawing, Claude reads "Now explain it aloud. Then show a question board before you ask anything." After a question, it reads "Ask it aloud, then stop and wait for the answer."
-
-The last one matters most. The teaching rules at the start of a lesson are easy to forget in a long conversation. The answer of a tool arrives at the moment when Claude needs it.
+- **The board teaches or asks, never both.** First the drawing, and then only the question, in large letters.
+- **The board changes by itself.** One call brings the drawing and its question. The board shows the drawing, waits while Claude explains it, and then shows the question.
+- **The lesson says how long to wait.** Each prepared board has a `say`: the words for the teacher. The server counts them, at about 2.5 words in a second, and tells the board how many seconds the drawing stays up.
+- **The tool's answer says what to do next.** The rules at the start of a lesson are easy to forget in a long conversation. The answer of a tool arrives at the moment when Claude needs it.
+- **The board opens with a welcome.** The first drawing now waits until the learner has turned on voice mode and says "Start teaching."
+- **A new tool, `ask_question`**, for a question without a drawing before it, such as extra practice.
 
 There is one exception. After a wrong answer, Claude draws the sum as dots, and they stay on the board while the learner counts them.
+
+## What went wrong first
+
+Our first version had a separate board for each question, and Claude called `show_board` twice: once to teach, and once to ask. The tests passed. Then we tried it by voice, and the learner wrote, word for word:
+
+> the issue is that it waits and doesnot go directly to the question i have to say something then it moves to the question otherwise it waits
+
+The log showed a second problem. On the first board, Claude called for the question 1.4 seconds after the drawing appeared, so the drawing was gone before anybody could look at it. Claude writes much faster than its voice speaks. It can't know when the voice has finished, so it is either too early or it waits for you.
+
+So we stopped asking Claude to change the board in the middle of its speech, and gave that job to the board. **Give each job to the part that can do it well.**
 
 ## Run it
 
@@ -37,10 +48,10 @@ If you have not deployed step 01, sign in first with `npx cf auth login`. This s
 
 1. Start a new chat with voice mode off, and type `Teach me math.` Wait until the board opens.
 2. Turn on voice mode and say "Start teaching."
-3. Watch the board when Claude asks. The drawing should go away, and only the question should be there.
+3. Don't say anything while Claude explains. The drawing should go away by itself at about the time when Claude asks, and only the question should be there.
 4. Give one wrong answer, and see what Claude draws.
 
-`npm run report` lists each board, and how long it took to appear.
+`npm run report` lists each board, how long it took to appear, and how long the drawing stayed before the question.
 
 ## Read the code
 
@@ -54,16 +65,17 @@ Read the changes in this order:
 
 | File | What to look for |
 | --- | --- |
-| `lesson/boards.json` | Each teaching board has `blocks`. Each question board has a `question` and no blocks. |
-| `src/tools.ts` | The new tool, the new teaching rules, and `tellClaude`, which says what to do next. |
-| `src/board.html` | `showQuestion` hides the title and the drawing. The question is now large. |
-| `test/server.test.ts` | Two new tests: every teaching board has its question, and a question stands alone. |
+| `lesson/boards.json` | Each board has a new line, `say`. |
+| `src/tools.ts` | `speakingSeconds` turns words into seconds. `explainThenAsk` tells Claude to speak once, without another call. |
+| `src/board.html` | `add` splits a step into a drawing and its question, and starts the clock. `askNow` puts the question up. |
+| `src/lessons.ts` | `note` now also logs `question_shown`. |
+| `test/server.test.ts` | The new tests, near the end. |
 
 ## Change something
 
-1. **Write a new pair.** Add a teaching board and its question at the end of `lesson/boards.json`. Then run `npm test`.
-2. **Break the rule.** Give a teaching board a question too, and see which test fails.
-3. **Try without the reminder.** Remove the "next" sentences from `tellClaude`, deploy, and have a long lesson. Does Claude still wipe the board every time?
+1. **Find the right speed.** Have a lesson, and run `npm run report`. If the question comes before Claude has finished, lower the 2.5 in `speakingSeconds`. If it comes too late, raise it.
+2. **Add a board.** Write a new one at the end of `lesson/boards.json`, with its `say` and its question. Then run `npm test`.
+3. **Give the learner control.** Add a button that shows the question at once, for a learner who is ready early.
 
 ## Build it yourself
 
@@ -72,26 +84,26 @@ Copy your own step 01 to a new folder, `my-step-02`, and start Claude Code there
 **1. Let a question stand alone.**
 
 ```text
-Read this project first. On the board, the drawing and the question are shown together. Change it so that a board teaches or asks, never both. When a step has a question, the board hides the title and the drawing, and shows only the question, large, with its answers to tap. Take the question out of draw_step, and add a tool, ask_question, that wipes the board and shows a new question. Add a test that a question is sent without any drawing.
+Read this project first. On the board, the drawing and the question are shown together. Change it so that the board teaches or asks, never both. When a step has a drawing and a question, the board first shows only the drawing. After a number of seconds that comes with the step, it wipes itself and shows only the question, large, with its answers to tap. The learner can still go back to the drawing with Previous. If a new step arrives earlier, the board shows the new step at once. Add a tool, ask_question, for a question without a drawing. Log when the question appears, and show in the report how long each drawing stayed.
 ```
 
-*Check:* `npm test` passes, and you can explain why `ask_question` must not have a screen of its own.
+*Check:* ask Claude why the clock runs in the board and not on the server.
 
-**2. Split the lesson.**
+**2. Give the teacher words, and the board a clock.**
 
 ```text
-Split each prepared board in lesson/boards.json into two: one that teaches, and one that only asks. show_board shows both kinds by their number. In the list that start_lesson gives to Claude, mark each board with Teach or Ask. Everything the lesson explains should be on a teaching board, so add what is missing. Add a test that every teaching board is followed by its question.
+Add a field, say, to each prepared board in lesson/boards.json: what a teacher would say about the drawing, in 25 to 45 words. Everything it explains must be on the drawing, so add what is missing. When Claude shows a prepared board, work out the seconds from the number of words, at 2.5 words in a second plus 5 seconds to start. Send the seconds to the board and the words to Claude. For draw_step, let Claude send the seconds.
 ```
 
-*Check:* read the boards in order. Could a learner follow the lesson with the sound off?
+*Check:* read each `say` aloud with a stopwatch. Is the time right?
 
 **3. Remind the teacher at the right moment.**
 
 ```text
-Change the teaching rules: show the teaching board, explain it aloud, show the question board, ask aloud, and wait. After a wrong answer, draw the sum as dots without the answer, and leave them up while the learner counts. Claude can forget rules in a long conversation, so also put the next action in the answer of each tool: after a drawing, explain it, then show a question board before asking; after a question, ask it aloud, then stop and wait.
+Change the teaching rules. In voice mode, Claude can't change the board while it speaks, so it must always call the tool first and then speak once: respond to the last answer, explain the drawing, and ask the question, without a pause. Then it waits. After a wrong answer, it draws the sum as dots without the answer and without a question, and the dots stay up while the learner counts. Claude can forget rules in a long conversation, so also put the next action in the answer of each tool. Let the board open with a welcome that says how to turn on voice mode, and start with the first drawing only when the learner is ready.
 ```
 
-*Check:* deploy it and have a whole lesson by voice. Count how many times the drawing was still there when Claude asked.
+*Check:* deploy it and have a whole lesson by voice. Say nothing except your answers. Does the lesson ever stop and wait for you?
 
 **4. Compare.**
 
@@ -101,6 +113,7 @@ Now compare this folder with ../step-02-teach-then-ask. List the three most impo
 
 ## What is still missing
 
+- The board guesses how long the explanation takes. It can't hear Claude's voice.
 - The board opens only when you start by typing, not by voice.
 - Anyone who has the address can use it, because there is no sign-in.
 - The tutor forgets you when the lesson ends.

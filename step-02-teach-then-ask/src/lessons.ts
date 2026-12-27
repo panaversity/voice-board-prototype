@@ -13,7 +13,7 @@ export type Block = {
   sign?: string;
   crossed?: number;
 };
-export type Drawing = { title: string; blocks: Block[]; keep?: boolean; highlight?: string; question?: string; options?: string[] };
+export type Drawing = { title: string; blocks: Block[]; keep?: boolean; highlight?: string; question?: string; options?: string[]; seconds?: number };
 export type Seen = { step: number; drawn: boolean; onScreen: boolean | null; silentSeconds: number | null; answers: string[] };
 export type LogLine = { at: string; lesson: string; type: string; [detail: string]: unknown };
 
@@ -57,7 +57,7 @@ export class Lessons extends DurableObject {
     const sent = Date.now();
     const step = lesson.steps.push(drawing);
     this.save(lesson);
-    this.log(id, "step_sent", { step, kind, title: drawing.question ?? drawing.title });
+    this.log(id, "step_sent", { step, kind, title: drawing.blocks.length ? drawing.title : drawing.question });
 
     const drawn = await this.untilDrawn(live, step);
     this.log(id, drawn ? "step_drawn" : "step_not_confirmed", { step, waited_ms: Date.now() - sent, on_screen: live.onScreen });
@@ -90,12 +90,14 @@ export class Lessons extends DurableObject {
     return { steps: lesson.steps.slice(have), total: lesson.steps.length };
   }
 
-  // Something the learner did on the board.
-  note(id: string, event: "answer", detail: string, step?: number): boolean {
+  // Something that happened on the board: the learner tapped an answer, or the question took the place of the drawing.
+  note(id: string, event: "answer" | "question_shown", detail: string, step?: number): boolean {
     const live = this.open(id);
     if (!live) return false;
-    live.lesson.answers.push(`The learner tapped "${detail}" on step ${step}.`);
-    this.save(live.lesson);
+    if (event === "answer") {
+      live.lesson.answers.push(`The learner tapped "${detail}" on step ${step}.`);
+      this.save(live.lesson);
+    }
     this.log(id, event, { step, detail });
     return true;
   }

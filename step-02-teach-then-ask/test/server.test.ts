@@ -58,9 +58,9 @@ test("the board page carries its own client and asks for no outside website", as
   expect(html).not.toMatch(/This wait is too long|Test this browser's voice/);
 });
 
-test("the first board is up before Claude calls anything else", async () => {
+test("the board opens with a welcome", async () => {
   const { steps } = news(await poll(await startLesson(), 0));
-  expect(steps.map((s) => s.title)).toEqual([boards[0].title]);
+  expect(steps.map((s) => s.title)).toEqual(["Let's learn maths"]);
 });
 
 test("draw_step answers after the board confirms the step", async () => {
@@ -128,7 +128,7 @@ test("bad calls are refused with a reason", async () => {
 
 test("every prepared board follows the rules for a new drawing", async () => {
   const id = await startLesson();
-  const results = await Promise.all(boards.map((b) => "question" in b ? call("ask_question", { lesson_id: id, question: b.question, options: b.options }) : call("draw_step", { lesson_id: id, ...b })));
+  const results = await Promise.all(boards.map(({ say, ...b }) => call("draw_step", { lesson_id: id, ...b })));
   for (const result of results) expect(result.isError, words(result)).not.toBe(true);
 });
 
@@ -136,23 +136,33 @@ test("Claude gets the whole lesson and the teaching rules", async () => {
   const lesson = words(await call("start_lesson"));
   expect(lesson).toMatch(/Basic maths you can count/);
   expect(lesson).toMatch(/You are teaching aloud/);
-  expect(lesson).toMatch(/It does not open when the learner started by voice/);
+  expect(lesson).toMatch(/Don't teach yet/);
 });
 
-test("each prepared board teaches or asks, and every teaching board has its question", () => {
-  boards.forEach((board, i) => {
-    const asks = "question" in board;
-    expect(asks, `board ${i + 1}`).toBe(i % 2 === 1);
-    expect(board.blocks.length > 0, `board ${i + 1}`).toBe(!asks);
-  });
-  expect(boards.length % 2).toBe(0);
+test("a prepared board carries its question, and the time to explain the drawing", async () => {
+  const id = await startLesson();
+  const [answer, drawing] = await Promise.all([call("show_board", { lesson_id: id, board: 1 }), drawStep(id, 2)]);
+  expect(drawing.question).toBe(boards[0].question);
+  expect(drawing.seconds).toBeGreaterThan(10);
+  expect(drawing).not.toHaveProperty("say");
+  expect(words(answer)).toContain(boards[0].say);
+  expect(words(answer)).toContain(boards[0].question);
 });
 
-test("a question stands on the board alone", async () => {
+test("a question of its own has no drawing", async () => {
   const id = await startLesson();
   const [answer, drawing] = await Promise.all([call("ask_question", { lesson_id: id, question: "What is 2 + 2?", options: ["3", "4"] }), drawStep(id, 2)]);
   expect(drawing).toMatchObject({ blocks: [], question: "What is 2 + 2?", options: ["3", "4"] });
   expect(words(answer)).toMatch(/Only the question is there/);
+});
+
+test("the log says when the question took the place of the drawing, and Claude does not hear it as an answer", async () => {
+  const id = await startLesson();
+  await call("board_event", { lesson_id: id, event: "question_shown", step: 1, detail: "What is 4 + 3?" });
+  const [answer] = await Promise.all([call("draw_step", step(id)), drawStep(id, 2)]);
+  expect(words(answer)).not.toMatch(/tapped/);
+  const events = await (await visit(`/report/test-key?lesson=${id}`)).json<LogLine[]>();
+  expect(events.map((e) => e.type)).toContain("question_shown");
 });
 
 test("every sum on the prepared boards is right", () => {
