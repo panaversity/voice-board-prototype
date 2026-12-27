@@ -41,8 +41,6 @@
   button.picked { border-color: var(--mark); color: var(--mark); opacity: 1; }
   footer { flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 12px; }
   footer button { font-size: 14px; }
-  #voice-text { flex-basis: 100%; }
-  #voice-text .said { color: var(--mark); }
   .bad { color: var(--bad); }
   [hidden] { display: none !important; }
 </style>
@@ -56,9 +54,6 @@
   <footer>
     <button id="previous" disabled>Previous</button>
     <button id="next" disabled>Next</button>
-    <button id="slow">This wait is too long</button>
-    <button id="voice-test">Test this browser's voice</button>
-    <span id="voice-text" hidden></span>
   </footer>
 </div>
 <script type="module">
@@ -228,47 +223,6 @@ function fitHost(context) {
   if (inset) $("app").style.padding = `${16 + inset.top}px ${16 + inset.right}px ${16 + inset.bottom}px ${16 + inset.left}px`;
 }
 app.onhostcontextchanged = fitHost;
-
-$("slow").addEventListener("click", () => {
-  report("wait_too_long", "tapped", shown || undefined);
-  $("slow").textContent = "Noted";
-  setTimeout(() => { $("slow").textContent = "This wait is too long"; }, 2000);
-});
-
-// ---------- The backup: the voice built into the browser ----------
-
-$("voice-test").addEventListener("click", () => {
-  const sentence = "This is the voice built into your browser. Each word should light up as you hear it.";
-  const line = $("voice-text");
-  line.hidden = false;
-  if (!("speechSynthesis" in window)) {
-    line.textContent = "This app has no built-in voice.";
-    return report("browser_voice", "not available");
-  }
-  speechSynthesis.cancel();
-  const speech = new SpeechSynthesisUtterance(sentence);
-  speech.lang = "en-US";
-  let words = 0, done = false;
-  const finish = (outcome) => {
-    if (done) return;
-    done = true;
-    clearTimeout(timer);
-    line.textContent = `Result: ${outcome}, ${words} words reported.`;
-    report("browser_voice", `${outcome}, ${words} word events, voice "${speech.voice?.name ?? "default"}"`);
-  };
-  const timer = setTimeout(() => { speechSynthesis.cancel(); finish("no end after 20 seconds"); }, 20_000);
-  speech.onboundary = (event) => {
-    if (event.name && event.name !== "word") return;
-    words++;
-    const rest = sentence.slice(event.charIndex);
-    const word = rest.match(/^\S+/)?.[0] ?? "";
-    line.replaceChildren(sentence.slice(0, event.charIndex), make("span", "said", word), rest.slice(word.length));
-  };
-  speech.onend = () => finish("finished");
-  speech.onerror = (event) => finish(`failed (${event.error})`);
-  line.textContent = sentence;
-  speechSynthesis.speak(speech);
-});
 
 await app.connect();
 fitHost(app.getHostContext());

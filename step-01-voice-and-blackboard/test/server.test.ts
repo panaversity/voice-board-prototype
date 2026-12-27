@@ -48,6 +48,7 @@ test("the board page carries its own client and asks for no outside website", as
   expect(page.mimeType).toBe("text/html;profile=mcp-app");
   expect(html).toMatch(/globalThis\.ExtApps=/);
   expect(html).not.toMatch(/<script[^>]+src=|<link/);
+  expect(html).not.toMatch(/This wait is too long|Test this browser's voice/);
 });
 
 test("the first board is up before Claude calls anything else", async () => {
@@ -140,7 +141,7 @@ test("the report holds the lesson's log", async () => {
   const id = await startLesson();
   await poll(id, 0);
   await poll(id, 1);
-  await call("board_event", { lesson_id: id, event: "wait_too_long", step: 1, detail: "tapped" });
+  await call("board_event", { lesson_id: id, event: "answer", step: 1, detail: "7" });
   const events = await (await visit(`/report/test-key?lesson=${id}`)).json<LogLine[]>();
-  expect(events.map((e) => e.type)).toEqual(["lesson_started", "step_sent", "board_connected", "step_drawn", "wait_too_long"]);
+  expect(events.map((e) => e.type)).toEqual(["lesson_started", "step_sent", "board_connected", "step_drawn", "answer"]);
 });

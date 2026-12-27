@@ -91,13 +91,11 @@ export class Lessons extends DurableObject {
   }
 
   // Something the learner did on the board.
-  note(id: string, event: "answer" | "browser_voice" | "wait_too_long", detail: string, step?: number): boolean {
+  note(id: string, event: "answer", detail: string, step?: number): boolean {
     const live = this.open(id);
     if (!live) return false;
-    if (event === "answer") {
-      live.lesson.answers.push(`The learner tapped "${detail}" on step ${step}.`);
-      this.save(live.lesson);
-    }
+    live.lesson.answers.push(`The learner tapped "${detail}" on step ${step}.`);
+    this.save(live.lesson);
     this.log(id, event, { step, detail });
     return true;
   }

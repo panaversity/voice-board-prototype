@@ -36,8 +36,6 @@ for (const e of drawn) {
   const next = sent.find((s) => s.step === e.step + 1);
   if (next) console.log(`    step ${e.step} to ${next.step}:  ${((Date.parse(next.at) - Date.parse(e.at)) / 1000).toFixed(0)}s, then a ${next.kind} board`);
 }
-for (const e of of("wait_too_long")) console.log(`  You marked a long wait:  ${((Date.parse(e.at) - start) / 1000).toFixed(0)}s into the lesson, on step ${e.step ?? "none"}`);
 console.log(`  Board went silent:       ${silent.length ? silent.map((e) => `${e.seconds}s`).join(", ") : "never for more than 5s between two checks"}`);
 console.log(`  Board left the view:     ${of("board_out_of_view").length} time(s)`);
-for (const e of of("browser_voice")) console.log(`  Browser voice test:      ${e.detail}`);
 console.log("\nThe server cannot see approval prompts, or whether voice mode was on. Note those yourself.");

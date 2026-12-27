@@ -68,7 +68,7 @@ const writes = { readOnlyHint: false, destructiveHint: false, openWorldHint: fal
 
 // Cloudflare runs many copies of this Worker, so we build a new server for every request and keep nothing here.
 export function buildServer(): McpServer {
-  const server = new McpServer({ name: "voice-board", version: "0.5.0" }, { instructions: TEACHING_RULES });
+  const server = new McpServer({ name: "voice-board", version: "0.5.1" }, { instructions: TEACHING_RULES });
 
   registerAppTool(server, "start_lesson", {
     title: "Open the blackboard",
@@ -123,10 +123,10 @@ export function buildServer(): McpServer {
 
   registerAppTool(server, "board_event", {
     title: "Report from the board",
-    description: "Used by the blackboard to report a tap, a long wait or a voice test.",
+    description: "Used by the blackboard to report a tapped answer.",
     inputSchema: z.object({
       lesson_id: z.string(),
-      event: z.enum(["answer", "browser_voice", "wait_too_long"]),
+      event: z.enum(["answer"]),
       step: z.number().int().optional(),
       detail: z.string().max(400),
     }),

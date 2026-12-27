@@ -53,9 +53,8 @@ There is no sign-in yet. The long random key at the end of the address is the on
 1. Type `Start the blackboard lesson.` The board opens with the first drawing on it.
 2. Turn on voice mode and say "Start teaching."
 3. Answer aloud, through to the last board, "2 boxes of 6 eggs".
-4. When a wait feels too long, press **This wait is too long** on the board.
 
-Then run `npm run report`. It lists each step, how long the board took to draw it, and the waits you marked.
+Then run `npm run report`. It lists each step and how long the board took to draw it.
 
 ## Read the code
 
@@ -128,7 +127,7 @@ Use our `lesson/lesson.md`, or better, a simple topic that you know well.
 **5. Put it online.**
 
 ```text
-Get this ready for Cloudflare. There is no sign-in yet, so put a long random key in the address, keep it in a file that Git ignores, and answer 404 to every address without the right key. Never write the key or the full address in a log. Record what happens in each lesson, and add a report command that shows how long each step took to appear. Add a button to the board that I can press when a wait is too long. It only adds a line to the record. Keep the website part of my address in an ignored file too, because every developer has a different one. Then give me the commands to deploy, and tell me what I have to do by hand.
+Get this ready for Cloudflare. There is no sign-in yet, so put a long random key in the address, keep it in a file that Git ignores, and answer 404 to every address without the right key. Never write the key or the full address in a log. Record what happens in each lesson, and add a report command that shows how long each step took to appear. Keep the website part of my address in an ignored file too, because every developer has a different one. Then give me the commands to deploy, and tell me what I have to do by hand.
 ```
 
 Before you deploy, check that your app has a different name from ours, `voice-board`. Otherwise it takes the place of our version on your account.
