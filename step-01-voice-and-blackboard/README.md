@@ -6,11 +6,11 @@ Claude teaches one short lesson aloud, and draws each idea on a blackboard while
 
 A tutor that only talks is hard to follow, and one that only draws is silent. This step answers the first question of the whole project: **can Claude's voice and a blackboard work together?** We use Claude's own voice mode, so there is no speech service to pay for.
 
-The lesson is real. It is "How does an AI app ask a connector for help?" from the book, followed by the first step of the MCP bootcamp, which uses it.
+The lesson is basic maths: adding, taking away, multiplying and sharing, with dots you can count. Everybody knows the topic, so you can watch how the voice and the board work together. Lessons from the book come in a later step.
 
 ## Learn first
 
-- [17.1 How does an AI app ask a connector for help?](https://agentfactory.panaversity.org/building-ai-workers/connectors-and-mcp/mcp-in-one-picture/) This is also the lesson your tutor will teach.
+- [17.1 How does an AI app ask a connector for help?](https://agentfactory.panaversity.org/building-ai-workers/connectors-and-mcp/mcp-in-one-picture/) Your blackboard is a connector, and this page shows how Claude talks to it.
 - [20.3 How does a tool get a screen?](https://agentfactory.panaversity.org/building-ai-workers/mcp-apps/how-an-mcp-app-works/) The blackboard is such a screen.
 - [17.4 What if a different copy answers the next call?](https://agentfactory.panaversity.org/building-ai-workers/connectors-and-mcp/stateless-servers/) Why the lesson can't live in the server's memory alone.
 
@@ -18,7 +18,7 @@ The lesson is real. It is "How does an AI app ask a connector for help?" from th
 
 1. You say "Start the blackboard lesson". Claude calls `start_lesson`. The board opens with the first drawing on it, and Claude gets the whole lesson.
 2. Claude explains the drawing aloud and asks you a question.
-3. You answer. Claude calls `show_board` with the number of the next prepared drawing, or `draw_step` to draw something new, such as an example from your own work.
+3. You answer. Claude calls `show_board` with the number of the next prepared drawing, or `draw_step` to draw something new, such as a new sum for you to try.
 4. The open board asks the server every second whether there is something new. It draws the step and confirms.
 5. The confirmation goes back to Claude, which now knows that you can see the drawing, and explains it.
 
@@ -52,7 +52,7 @@ There is no sign-in yet. The long random key at the end of the address is the on
 
 1. Type `Start the blackboard lesson.` The board opens with the first drawing on it.
 2. Turn on voice mode and say "Start teaching."
-3. Answer aloud, through to the last board, "Now build it".
+3. Answer aloud, through to the last board, "2 boxes of 6 eggs".
 4. When a wait feels too long, press **This wait is too long** on the board.
 
 Then run `npm run report`. It lists each step, how long the board took to draw it, and the waits you marked.
@@ -85,8 +85,6 @@ Make one change at a time. Run `npm test`, then `npm run deploy`, and start a ne
 3. **Change the teacher.** Edit `TEACHING_RULES` in `src/tools.ts`, for example to teach in your own language.
 4. **Teach your own lesson.** Replace `lesson/lesson.md` and `lesson/boards.json` with a topic you know well. One test looks for words from our lesson, so change that test too.
 
-`npm run lesson` is optional. It rebuilds `lesson/lesson.md` from the book and the bootcamp, and needs both repositories in the folder that holds this one.
-
 ## Build it yourself
 
 Now build the same thing with Claude Code. Make a new folder beside the steps, `my-step-01`, and start Claude Code there. Git ignores folders whose names start with `my-`, so your work stays yours. Don't let Claude read our code, or it will copy it.
@@ -104,7 +102,7 @@ Build a small MCP server in TypeScript in this empty folder. Start with npx cf i
 **2. Draw on the board that is already open.**
 
 ```text
-Add a tool, draw_step, that draws on the board that is already open. Claude opens a new copy of an app for every call to a tool that has a screen, so draw_step must have none. start_lesson returns a lesson_id, and draw_step takes it. Store the step on the server, and let the open board fetch new steps every second with a tool that only the app can see. A step has a title, up to three blocks (text, bullets, boxes joined by arrows, code, table), an optional highlight (the text of one box or bullet to show in yellow) and an optional question. A new step replaces the drawing, unless it asks to be added to it. Keep the lessons in one Durable Object, so that Claude's calls and the board's calls meet in the same place and a lesson survives a restart.
+Add a tool, draw_step, that draws on the board that is already open. Claude opens a new copy of an app for every call to a tool that has a screen, so draw_step must have none. start_lesson returns a lesson_id, and draw_step takes it. Store the step on the server, and let the open board fetch new steps every second with a tool that only the app can see. A step has a title, up to three blocks (text, bullets, boxes joined by arrows, code, table, dots), an optional highlight (the text of one box or bullet to show in yellow) and an optional question. Dots are for counting: they come in groups, with an optional sign between the groups, a number of dots to cross out, and the sum written under them. A new step replaces the drawing, unless it asks to be added to it. Keep the lessons in one Durable Object, so that Claude's calls and the board's calls meet in the same place and a lesson survives a restart.
 ```
 
 *Check:* ask Claude why the lesson can't live in a normal variable of the Worker.
@@ -123,7 +121,7 @@ Make draw_step wait until the board says the step is drawn, for 4 seconds at mos
 Add a lesson. Put the text in lesson/lesson.md and six prepared drawings in lesson/boards.json. If lesson.md is not there yet, ask me for it, then plan the six drawings so that they cover it in order. start_lesson returns the whole lesson and puts the first drawing on the board at once, so that Claude can start speaking without another call. It must not wait for the board, because the board opens only after it returns. Add show_board, which shows a prepared drawing by its number. Then write the teaching rules for a teacher who speaks aloud: draw first, explain in two to four short sentences, ask one question, and wait for the answer. Send the rules both as the server's instructions and in the result of start_lesson. Teach in English unless the learner asks for another language.
 ```
 
-Use our `lesson/lesson.md`, or better, a topic that you know well.
+Use our `lesson/lesson.md`, or better, a simple topic that you know well.
 
 *Check:* read the rules aloud. Would a good teacher follow them?
 

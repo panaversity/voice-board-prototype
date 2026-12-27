@@ -104,6 +104,8 @@ test("bad calls are refused with a reason", async () => {
   const noItems = await call("draw_step", step(id, { blocks: [{ type: "boxes" }] }));
   expect(noItems.isError).toBe(true);
   expect(words(noItems)).toMatch(/needs items/);
+  const tooMany = await call("draw_step", step(id, { blocks: [{ type: "dots", groups: [3], crossed: 4 }] }));
+  expect(words(tooMany)).toMatch(/only 3 dots/);
 });
 
 test("every prepared board follows the rules for a new drawing", async () => {
@@ -112,11 +114,20 @@ test("every prepared board follows the rules for a new drawing", async () => {
   for (const result of results) expect(result.isError, words(result)).not.toBe(true);
 });
 
-test("the lesson has the book page and the bootcamp step, without practice questions", async () => {
+test("Claude gets the whole lesson and the teaching rules", async () => {
   const lesson = words(await call("start_lesson"));
-  expect(lesson).toMatch(/INV-8303/);
-  expect(lesson).toMatch(/`get_time`/);
-  expect(lesson).not.toMatch(/## Practice questions|### Answers|Submission checklist/);
+  expect(lesson).toMatch(/Basic maths you can count/);
+  expect(lesson).toMatch(/You are teaching aloud/);
+});
+
+test("every sum on the prepared boards is right", () => {
+  const sums = JSON.stringify(boards).match(/\d+ [+−×÷] \d+ = \d+/g) ?? [];
+  expect(sums.length).toBeGreaterThan(3);
+  for (const sum of sums) {
+    const [a, sign, b, , answer] = sum.split(" ");
+    const results: Record<string, number> = { "+": +a + +b, "−": +a - +b, "×": +a * +b, "÷": +a / +b };
+    expect(results[sign], sum).toBe(+answer);
+  }
 });
 
 test("an address without the right key finds nothing", async () => {

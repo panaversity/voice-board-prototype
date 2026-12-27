@@ -23,6 +23,11 @@
   .box { border: 2px solid var(--chalk); border-radius: 10px; padding: 12px 16px; text-align: center; }
   .arrow { color: var(--dim); font-size: 24px; }
   .back { flex-basis: 100%; color: var(--dim); font-size: 16px; }
+  .dots { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+  .group { display: grid; gap: 8px; border: 2px solid var(--line); border-radius: 12px; padding: 12px; }
+  .dot { width: 24px; height: 24px; border-radius: 50%; background: var(--chalk); }
+  .dot.crossed { background: none; border: 2px dashed var(--dim); color: var(--mark); font: 700 22px/20px system-ui, sans-serif; text-align: center; }
+  .sum { flex-basis: 100%; font-size: 34px; font-weight: 600; }
   .lit { color: var(--mark); border-color: var(--mark); font-weight: 600; }
   .new { animation: chalk .45s ease-out both; }
   @keyframes chalk { from { opacity: 0; transform: translateY(6px); } }
@@ -96,6 +101,20 @@ function drawBlock(block, highlight) {
       table.append(line);
     });
     return table;
+  }
+  if (block.type === "dots") {
+    const dots = make("div", "dots");
+    const firstCrossed = block.groups.reduce((sum, n) => sum + n, 0) - (block.crossed ?? 0);
+    let drawn = 0;
+    block.groups.forEach((count, i) => {
+      if (i > 0 && block.sign) dots.append(make("span", "arrow", block.sign));
+      const group = make("div", "group");
+      group.style.gridTemplateColumns = `repeat(${count > 6 ? Math.ceil(count / 2) : count}, 24px)`;
+      for (let n = 0; n < count; n++, drawn++) group.append(drawn < firstCrossed ? make("span", "dot") : make("span", "dot crossed", "×"));
+      dots.append(group);
+    });
+    if (block.text) dots.append(make("div", "sum", block.text));
+    return dots;
   }
   const row = make("div", "boxes");
   block.items.forEach((item, i) => {

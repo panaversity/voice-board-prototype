@@ -1,17 +1,17 @@
 {
   "name": "voice-board-step-01",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "Step 01: Claude teaches aloud and draws on a blackboard",
   "engines": {
-    "node": ">=24" },
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "node scripts/key.mjs && cf dev",
     "deploy": "node scripts/key.mjs && node scripts/deploy.mjs",
     "address": "node scripts/address.mjs",
     "report": "node scripts/report.mjs",
-    "lesson": "node scripts/import-lesson.mjs",
     "typecheck": "cf workers types && tsc",
     "test": "npm run typecheck && vitest run"
   },

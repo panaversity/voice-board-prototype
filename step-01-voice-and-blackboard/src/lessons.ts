@@ -4,11 +4,14 @@
 import { DurableObject } from "cloudflare:workers";
 
 export type Block = {
-  type: "text" | "bullets" | "boxes" | "code" | "table";
+  type: "text" | "bullets" | "boxes" | "code" | "table" | "dots";
   text?: string;
   items?: string[];
   connect?: "none" | "arrows" | "loop";
   rows?: string[][];
+  groups?: number[];
+  sign?: string;
+  crossed?: number;
 };
 export type Drawing = { title: string; blocks: Block[]; keep?: boolean; highlight?: string; question?: string; options?: string[] };
 export type Seen = { step: number; drawn: boolean; onScreen: boolean | null; silentSeconds: number | null; answers: string[] };

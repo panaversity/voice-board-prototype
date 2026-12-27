@@ -1,46 +1,39 @@
 [
   {
-    "title": "A connector is a business the concierge calls",
-    "blocks": [{ "type": "boxes", "items": ["You: guest", "AI app: concierge", "Connector: business"], "connect": "arrows" }],
-    "question": "What at your work would you like an AI app to reach?"
+    "title": "Adding: put groups together",
+    "blocks": [{ "type": "dots", "groups": [3, 2], "sign": "+", "text": "3 + 2 = 5" }],
+    "question": "Your turn: what is 4 + 3?",
+    "options": ["6", "7", "8"]
   },
   {
-    "title": "Step 1: the app asks what the connector can do",
+    "title": "Taking away: count what is left",
+    "blocks": [{ "type": "dots", "groups": [5], "crossed": 2, "text": "5 − 2 = 3" }],
+    "question": "Your turn: what is 9 − 4?",
+    "options": ["4", "5", "6"]
+  },
+  {
+    "title": "Multiplying: the same group, again and again",
+    "blocks": [{ "type": "dots", "groups": [4, 4, 4], "text": "3 × 4 = 12" }],
+    "question": "Your turn: how many are 2 groups of 5?",
+    "options": ["7", "10", "12"]
+  },
+  {
+    "title": "Sharing: everybody gets the same",
     "blocks": [
-      { "type": "boxes", "items": ["AI app", "Brightline's connector"], "connect": "arrows" },
-      { "type": "bullets", "items": ["Find a vendor", "List open invoices", "Match an invoice to its purchase order", "Search the AP policies"] }
+      { "type": "dots", "groups": [12] },
+      { "type": "dots", "groups": [4, 4, 4], "text": "12 ÷ 3 = 4" }
     ],
-    "question": "What would you put on the list for your own connector?"
+    "question": "Your turn: 2 friends share 10 sweets. How many does each get?",
+    "options": ["4", "5", "8"]
   },
   {
-    "title": "Steps 2 and 3: pick a tool, then send the call",
-    "blocks": [
-      { "type": "boxes", "items": ["Model picks", "App sends", "Connector replies"], "connect": "arrows" },
-      { "type": "table", "rows": [["Record", "Amount"], ["Purchase order PO-7003", "$12,000.00"], ["Invoice INV-8303", "$12,900.00"], ["Over by", "$900.00"]] }
-    ],
-    "question": "The model picks the tool. Who sends the call?",
-    "options": ["The model", "The app", "The connector"]
+    "title": "They come in pairs",
+    "blocks": [{ "type": "table", "rows": [["Do", "Undo"], ["3 + 2 = 5", "5 − 2 = 3"], ["3 × 4 = 12", "12 ÷ 3 = 4"]] }],
+    "question": "How can you check that 9 − 4 is 5?"
   },
   {
-    "title": "Step 4: the model answers",
-    "blocks": [
-      { "type": "boxes", "items": ["1. Ask", "2. Pick", "3. Send", "4. Answer"], "connect": "arrows" },
-      { "type": "text", "text": "Only steps 1 and 3 reach the connector." }
-    ],
-    "question": "Can you tell me the four steps for your own example?"
-  },
-  {
-    "title": "What MCP calls each part",
-    "blocks": [{ "type": "table", "rows": [["Name", "What it is"], ["Host", "The AI app"], ["Server", "The connector"], ["Client", "The piece inside the app that handles one connector"]] }],
-    "question": "When you use Claude, which part is Claude's app?",
-    "options": ["Host", "Server", "Client"]
-  },
-  {
-    "title": "Now build it: Hello World",
-    "blocks": [
-      { "type": "boxes", "items": ["greet", "get_time"], "connect": "none" },
-      { "type": "bullets", "items": ["One address that ends in /mcp", "Runs on Cloudflare Workers", "Called from Claude and ChatGPT"] }
-    ],
-    "question": "When Claude calls greet, who picks the tool, and who sends the call?"
+    "title": "2 boxes of 6 eggs. You cook 3.",
+    "blocks": [{ "type": "dots", "groups": [6, 6] }],
+    "question": "How many eggs are left? What do you do first?"
   }
 ]
