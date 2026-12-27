@@ -3,9 +3,10 @@
 import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
-const deploy = spawn("cf", ["deploy", "--secrets-file", ".dev.vars"], { stdio: ["inherit", "pipe", "inherit"], shell: process.platform === "win32" });
+const deploy = spawn("cf", ["deploy", "--secrets-file", ".dev.vars"], { stdio: ["inherit", "pipe", "pipe"], shell: process.platform === "win32" });
 let output = "";
 deploy.stdout.on("data", (chunk) => { output += chunk; process.stdout.write(chunk); });
+deploy.stderr.on("data", (chunk) => { output += chunk; process.stderr.write(chunk); }); // cf prints the address here
 const code = await new Promise((resolve) => deploy.on("close", resolve));
 if (code !== 0) process.exit(code ?? 1);
 

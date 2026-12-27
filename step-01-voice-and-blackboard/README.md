@@ -38,7 +38,7 @@ npx cf auth login
 npm run deploy
 ```
 
-`npm test` checks the types, then runs everything in a copy of Cloudflare on your computer. `npx cf auth login` opens a Cloudflare page, where you allow your computer to deploy to your account. `npm run deploy` ends by printing your address.
+`npm test` checks the types, then runs everything in a copy of Cloudflare on your computer. `npx cf auth login` opens a Cloudflare page, where you allow your computer to deploy to your account. `npm run deploy` ends by printing your address. Wait a minute after each deploy before you start a lesson, because the old version can still be running.
 
 Then add it to Claude:
 
