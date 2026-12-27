@@ -2,8 +2,8 @@
 //
 // Claude sees four tools: start_lesson opens the blackboard with a welcome on it,
 // show_board shows a prepared board, draw_step draws something new, and ask_question asks something new.
-// The board teaches or asks, never both. In voice mode, Claude can't change the board while it speaks,
-// so one call carries the drawing and its question, and the board itself moves from one to the other.
+// The board teaches or asks, never both. Every short part of the lesson has its own board,
+// and the server holds the next board until Claude's voice should have finished the last part.
 // The open board calls two more by itself: board_poll and board_event.
 // Claude opens a new copy of an app for every call to a tool that has a screen, so only start_lesson has one.
 // The others store the step, and the board that is already open fetches it.

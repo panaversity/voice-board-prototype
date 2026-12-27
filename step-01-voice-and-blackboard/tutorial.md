@@ -54,6 +54,8 @@ Empty lines at the start or end of a block are there on purpose. They only keep 
 
 At the end of each part you run something. Don't go on until it works. If you get stuck, compare your file with the same file in our folder.
 
+The commands are for macOS and Linux. On Windows, run them in WSL or Git Bash.
+
 ## Part 1: A server that answers
 
 **A Worker** is a small program that runs on Cloudflare's computers. It gets a request and returns an answer, like any web server, but you don't rent or manage a machine. You can run the same Worker on your own computer while you build it.

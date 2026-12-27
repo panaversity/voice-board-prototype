@@ -39,6 +39,8 @@ That is the main idea of this step: **when you can't measure something long, cut
 
 It works as in step 01. One sentence above each piece of code tells you what to do: **create** a file, **find** some lines and **add** or **replace** something, or **delete** lines. Empty lines at the start or end of a block only keep the code tidy.
 
+The commands are for macOS and Linux. On Windows, run them in WSL or Git Bash.
+
 ## Part 1: Copy step 01
 
 Open a terminal in the folder that holds the step folders and your `my-step-01`. If you skipped step 01, write `step-01-voice-and-blackboard` instead of `my-step-01` in the first line. Run this:
@@ -979,7 +981,7 @@ git diff --no-index ../step-02-teach-then-ask/test test
 git diff --no-index ../step-02-teach-then-ask/scripts scripts
 ```
 
-You should see one difference, in the comment at the top of `src/tools.ts`. Two lines of our comment still describe an older version, in which the board moved to the question by itself. Yours is right.
+If you see nothing, your code is the same as ours. If you see lines, look at each one. Is it a mistake, or did you choose something better?
 
 Now take the wait away. In `src/lessons.ts`, put `//` in front of the line that starts with `if (held)`, and run `npm test`. One test should fail: "the next board waits until Claude's voice has finished the last part". Undo the change.
 
