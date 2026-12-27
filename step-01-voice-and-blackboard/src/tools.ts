@@ -19,7 +19,8 @@ const BOARDS = prepared as Drawing[];
 const BOARD_URI = "ui://voice-board/board.html";
 
 const TEACHING_RULES = `You are teaching aloud, with a blackboard.
-- Start speaking at once. The first board is already up, so explain it without calling a tool.
+- When the learner asks to learn or practise maths, call start_lesson before you say anything else, unless a lesson is already running.
+- After start_lesson, start speaking at once. The first board is already up, so explain it without calling a tool.
 - For each new idea, make one call first: show_board for the next prepared board. Then explain it aloud in two to four short sentences, and name what you point at.
 - Use draw_step only when a prepared board does not fit, such as a new sum or a second explanation after a wrong answer.
 - End with one short question. Stop, and wait for the learner's answer. Respond to it before you move on.
@@ -68,11 +69,11 @@ const writes = { readOnlyHint: false, destructiveHint: false, openWorldHint: fal
 
 // Cloudflare runs many copies of this Worker, so we build a new server for every request and keep nothing here.
 export function buildServer(): McpServer {
-  const server = new McpServer({ name: "voice-board", version: "0.5.1" }, { instructions: TEACHING_RULES });
+  const server = new McpServer({ name: "voice-board", version: "0.5.2" }, { instructions: TEACHING_RULES });
 
   registerAppTool(server, "start_lesson", {
-    title: "Open the blackboard",
-    description: "Open the blackboard and get the lesson to teach. Call this once, when the learner asks to start the lesson. It returns a lesson_id for the other tools.",
+    title: "Start a maths lesson on the blackboard",
+    description: "Teach basic maths aloud with a blackboard: adding, taking away, multiplying and dividing. Call this at once, without asking first, when the learner wants to learn or practise maths, for example \"teach me math\", \"teach me maths\", \"help me with multiplication\" or \"start the blackboard lesson\". It opens the blackboard and returns the lesson to teach, with a lesson_id for the other tools. Call it once for each lesson.",
     inputSchema: z.object({}),
     annotations: writes,
     _meta: { ui: { resourceUri: BOARD_URI } },

@@ -42,6 +42,12 @@ test("only start_lesson opens a screen, and the board's tools are for the board 
   expect(ui.board_event.visibility).toEqual(["app"]);
 });
 
+test("Claude can tell that \"teach me math\" starts the lesson", async () => {
+  const { tools } = await client.listTools();
+  expect(tools.find((t) => t.name === "start_lesson")!.description).toMatch(/teach me math/);
+  expect(client.getInstructions()).toMatch(/asks to learn or practise maths, call start_lesson/);
+});
+
 test("the board page carries its own client and asks for no outside website", async () => {
   const { contents: [page] } = await client.readResource({ uri: "ui://voice-board/board.html" });
   const html = (page as { text: string }).text;

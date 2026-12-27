@@ -16,17 +16,18 @@ The lesson is basic maths: adding, taking away, multiplying and sharing, with do
 
 ## How it works
 
-1. You say "Start the blackboard lesson". Claude calls `start_lesson`. The board opens with the first drawing on it, and Claude gets the whole lesson.
+1. You say "Teach me math". Claude calls `start_lesson`. The board opens with the first drawing on it, and Claude gets the whole lesson.
 2. Claude explains the drawing aloud and asks you a question.
 3. You answer. Claude calls `show_board` with the number of the next prepared drawing, or `draw_step` to draw something new, such as a new sum for you to try.
 4. The open board asks the server every second whether there is something new. It draws the step and confirms.
 5. The confirmation goes back to Claude, which now knows that you can see the drawing, and explains it.
 
-Three ideas make this work:
+Four ideas make this work:
 
 - **One tool opens the screen, the others only send to it.** Claude opens a new copy of an app each time it calls a tool that has a screen. So only `start_lesson` has one.
 - **The board asks; the server never pushes.** The board can only reach the server through Claude, so it asks for new steps with a tool of its own, `board_poll`. Claude is not offered that tool.
 - **Prepared drawings are faster.** Claude sends only a number. To draw something new, it first has to write the whole drawing, and you wait while it does.
+- **The description starts the lesson.** Claude reads each tool's description to decide when to use it. The one on `start_lesson` says when a learner wants maths, so nobody has to remember a special sentence.
 
 ## Run it
 
@@ -50,7 +51,7 @@ There is no sign-in yet. The long random key at the end of the address is the on
 
 ## Try it
 
-1. Type `Start the blackboard lesson.` The board opens with the first drawing on it.
+1. Type or say `Teach me math.` The board opens with the first drawing on it.
 2. Turn on voice mode and say "Start teaching."
 3. Answer aloud, through to the last board, "2 boxes of 6 eggs".
 
@@ -82,7 +83,7 @@ Make one change at a time. Run `npm test`, then `npm run deploy`, and start a ne
 1. **Change a drawing.** Edit the labels of a board in `lesson/boards.json`.
 2. **Add a drawing.** Add a seventh board. Claude finds it by itself, because the server lists the boards when a lesson starts.
 3. **Change the teacher.** Edit `TEACHING_RULES` in `src/tools.ts`, for example to teach in your own language.
-4. **Teach your own lesson.** Replace `lesson/lesson.md` and `lesson/boards.json` with a topic you know well. One test looks for words from our lesson, so change that test too.
+4. **Teach your own lesson.** Replace `lesson/lesson.md` and `lesson/boards.json` with a topic you know well. One test looks for words from our lesson, so change that test too. Change the description of `start_lesson` too, so that Claude knows when to start it.
 
 ## Build it yourself
 
@@ -117,7 +118,7 @@ Make draw_step wait until the board says the step is drawn, for 4 seconds at mos
 **4. Give it a lesson and make it quick.**
 
 ```text
-Add a lesson. Put the text in lesson/lesson.md and six prepared drawings in lesson/boards.json. If lesson.md is not there yet, ask me for it, then plan the six drawings so that they cover it in order. start_lesson returns the whole lesson and puts the first drawing on the board at once, so that Claude can start speaking without another call. It must not wait for the board, because the board opens only after it returns. Add show_board, which shows a prepared drawing by its number. Then write the teaching rules for a teacher who speaks aloud: draw first, explain in two to four short sentences, ask one question, and wait for the answer. Send the rules both as the server's instructions and in the result of start_lesson. Teach in English unless the learner asks for another language.
+Add a lesson. Put the text in lesson/lesson.md and six prepared drawings in lesson/boards.json. If lesson.md is not there yet, ask me for it, then plan the six drawings so that they cover it in order. start_lesson returns the whole lesson and puts the first drawing on the board at once, so that Claude can start speaking without another call. It must not wait for the board, because the board opens only after it returns. Write the description of start_lesson so that Claude starts the lesson when the learner only says what they want to learn, such as 'teach me math'. Add show_board, which shows a prepared drawing by its number. Then write the teaching rules for a teacher who speaks aloud: draw first, explain in two to four short sentences, ask one question, and wait for the answer. Send the rules both as the server's instructions and in the result of start_lesson. Teach in English unless the learner asks for another language.
 ```
 
 Use our `lesson/lesson.md`, or better, a simple topic that you know well.
