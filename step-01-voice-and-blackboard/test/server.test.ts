@@ -1,0 +1,135 @@
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { exports } from "cloudflare:workers";
+import { afterAll, beforeAll, expect, test } from "vitest";
+import boards from "../lesson/boards.json";
+import type { Drawing, LogLine } from "../src/lessons.ts";
+
+// These tests run inside a local copy of Cloudflare, and talk to the Worker the way Claude does.
+const visit = (path: string, init?: RequestInit) => exports.default.fetch(new Request(new URL(path, "http://localhost"), init));
+const client = new Client({ name: "test", version: "0" });
+beforeAll(() => client.connect(new StreamableHTTPClientTransport(new URL("http://localhost/mcp/test-key"), {
+  fetch: (url, init) => {
+    const request = new Request(url, init);
+    request.headers.set("host", "localhost"); // on the internet, this is always there
+    return exports.default.fetch(request);
+  },
+})));
+afterAll(() => client.close());
+
+const call = (name: string, args: Record<string, unknown> = {}) => client.callTool({ name, arguments: args });
+type Result = Awaited<ReturnType<typeof call>>;
+const words = (result: Result) => (result.content[0] as { text: string }).text;
+const news = (result: Result) => result.structuredContent as { steps: Drawing[]; total: number };
+const startLesson = async () => words(await call("start_lesson")).match(/^lesson_id: (\w+)/)![1];
+const poll = (lesson_id: string, have: number, on_screen = true) => call("board_poll", { lesson_id, have, on_screen });
+const step = (lesson_id: string, more = {}) => ({ lesson_id, title: "The loop", blocks: [{ type: "boxes", items: ["Call", "Run"], connect: "loop" }], ...more });
+
+// Plays the board: asks for news until step `n` arrives, then confirms it.
+async function drawStep(id: string, n: number, onScreen = true): Promise<Drawing> {
+  let got;
+  do { got = news(await poll(id, n - 1, onScreen)); } while (got.total < n);
+  await poll(id, n, onScreen);
+  return got.steps[0];
+}
+
+test("only start_lesson opens a screen, and the board's tools are for the board only", async () => {
+  const { tools } = await client.listTools();
+  const ui = Object.fromEntries(tools.map((t) => [t.name, (t._meta?.ui ?? {}) as { resourceUri?: string; visibility?: string[] }]));
+  expect(ui.start_lesson.resourceUri).toBe("ui://voice-board/board.html");
+  expect(ui.show_board.resourceUri).toBeUndefined();
+  expect(ui.draw_step.resourceUri).toBeUndefined();
+  expect(ui.board_poll.visibility).toEqual(["app"]);
+  expect(ui.board_event.visibility).toEqual(["app"]);
+});
+
+test("the board page carries its own client and asks for no outside website", async () => {
+  const { contents: [page] } = await client.readResource({ uri: "ui://voice-board/board.html" });
+  const html = (page as { text: string }).text;
+  expect(page.mimeType).toBe("text/html;profile=mcp-app");
+  expect(html).toMatch(/globalThis\.ExtApps=/);
+  expect(html).not.toMatch(/<script[^>]+src=|<link/);
+});
+
+test("the first board is up before Claude calls anything else", async () => {
+  const { steps } = news(await poll(await startLesson(), 0));
+  expect(steps.map((s) => s.title)).toEqual([boards[0].title]);
+});
+
+test("draw_step answers after the board confirms the step", async () => {
+  const id = await startLesson();
+  const [answer, drawing] = await Promise.all([call("draw_step", step(id)), drawStep(id, 2)]);
+  expect(drawing.blocks[0].connect).toBe("loop");
+  expect(words(answer)).toMatch(/^Step 2 is on the board/);
+});
+
+test("show_board puts the prepared board up", async () => {
+  const id = await startLesson();
+  const [answer, drawing] = await Promise.all([call("show_board", { lesson_id: id, board: 3 }), drawStep(id, 2)]);
+  expect(drawing.title).toBe(boards[2].title);
+  expect(words(answer)).toMatch(/^Step 2 is on the board/);
+  expect((await call("show_board", { lesson_id: id, board: boards.length + 1 })).isError).toBe(true);
+});
+
+test("Claude hears when no board answers", async () => {
+  expect(words(await call("draw_step", step(await startLesson())))).toMatch(/has not confirmed step 2\. It has never answered/);
+});
+
+test("Claude hears when the board is out of view", async () => {
+  const id = await startLesson();
+  const [answer] = await Promise.all([call("draw_step", step(id)), drawStep(id, 2, false)]);
+  expect(words(answer)).toMatch(/out of the learner's view/);
+});
+
+test("a tapped answer reaches Claude with the next step, once", async () => {
+  const id = await startLesson();
+  await call("board_event", { lesson_id: id, event: "answer", step: 1, detail: "The program" });
+  const [first] = await Promise.all([call("draw_step", step(id)), drawStep(id, 2)]);
+  const [second] = await Promise.all([call("draw_step", step(id)), drawStep(id, 3)]);
+  expect(words(first)).toMatch(/The learner tapped "The program" on step 1/);
+  expect(words(second)).not.toMatch(/tapped/);
+});
+
+test("two lessons at the same time don't mix", async () => {
+  const [a, b] = await Promise.all([startLesson(), startLesson()]);
+  const [, , forA, forB] = await Promise.all([
+    call("draw_step", step(a, { title: "For A" })), call("draw_step", step(b, { title: "For B" })), drawStep(a, 2), drawStep(b, 2),
+  ]);
+  expect([forA.title, forB.title]).toEqual(["For A", "For B"]);
+});
+
+test("bad calls are refused with a reason", async () => {
+  const id = await startLesson();
+  expect(words(await call("draw_step", step("gone")))).toMatch(/not running/);
+  expect(words(await call("draw_step", step(id, { blocks: [] })))).toMatch(/Nothing to draw/);
+  const noItems = await call("draw_step", step(id, { blocks: [{ type: "boxes" }] }));
+  expect(noItems.isError).toBe(true);
+  expect(words(noItems)).toMatch(/needs items/);
+});
+
+test("every prepared board follows the rules for a new drawing", async () => {
+  const id = await startLesson();
+  const results = await Promise.all(boards.map((b) => call("draw_step", { lesson_id: id, ...b })));
+  for (const result of results) expect(result.isError, words(result)).not.toBe(true);
+});
+
+test("the lesson has the book page and the bootcamp step, without practice questions", async () => {
+  const lesson = words(await call("start_lesson"));
+  expect(lesson).toMatch(/INV-8303/);
+  expect(lesson).toMatch(/`get_time`/);
+  expect(lesson).not.toMatch(/## Practice questions|### Answers|Submission checklist/);
+});
+
+test("an address without the right key finds nothing", async () => {
+  for (const path of ["/", "/mcp", "/mcp/wrong", "/mcp/test-key/more", "/report", "/report/wrong"]) {
+    expect((await visit(path, { method: "POST" })).status, path).toBe(404);
+  }
+});
+
+test("the report holds the lesson's log", async () => {
+  const id = await startLesson();
+  await poll(id, 0);
+  await poll(id, 1);
+  await call("board_event", { lesson_id: id, event: "wait_too_long", step: 1, detail: "tapped" });
+  const events = await (await visit(`/report/test-key?lesson=${id}`)).json<LogLine[]>();
+  expect(events.map((e) => e.type)).toEqual(["lesson_started", "step_sent", "board_connected", "step_drawn", "wait_too_long"]);
+});

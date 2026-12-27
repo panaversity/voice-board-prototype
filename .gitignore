@@ -1,0 +1,11 @@
+node_modules/
+.cloudflare/
+.wrangler/
+.dev.vars
+.site
+.DS_Store
+my-*/
+
+# Left over from the first version, which ran on one computer
+.connector-key
+runs/
