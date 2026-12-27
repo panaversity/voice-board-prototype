@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blackboard</title>
+<style>
+  :root { --board: #23392f; --line: #3d5648; --chalk: #f3f1e7; --dim: #b4c2b8; --mark: #ffd84d; --bad: #ffb3a1; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--board); color: var(--chalk); font: 18px/1.45 ui-rounded, "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+  #app { min-height: 440px; display: flex; flex-direction: column; padding: 16px; }
+  header, footer { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 14px; }
+  header { justify-content: space-between; }
+  h1 { margin: 12px 0 0; font-size: 27px; line-height: 1.2; font-weight: 600; text-wrap: balance; }
+  main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 22px 0; }
+  p, ul, pre { margin: 0; }
+  ul { padding-left: 1.2em; display: grid; gap: 8px; }
+  pre { font: 15px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; border-left: 3px solid var(--line); padding-left: 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; }
+  th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 600; }
+  .boxes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .box { border: 2px solid var(--chalk); border-radius: 10px; padding: 12px 16px; text-align: center; }
+  .arrow { color: var(--dim); font-size: 24px; }
+  .back { flex-basis: 100%; color: var(--dim); font-size: 16px; }
+  .dots { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+  .group { display: grid; gap: 8px; border: 2px solid var(--line); border-radius: 12px; padding: 12px; }
+  .dot { width: 24px; height: 24px; border-radius: 50%; background: var(--chalk); }
+  .dot.crossed { background: none; border: 2px dashed var(--dim); color: var(--mark); font: 700 22px/20px system-ui, sans-serif; text-align: center; }
+  .sum { flex-basis: 100%; font-size: 34px; font-weight: 600; }
+  .lit { color: var(--mark); border-color: var(--mark); font-weight: 600; }
+  .new { animation: chalk .45s ease-out both; }
+  @keyframes chalk { from { opacity: 0; transform: translateY(6px); } }
+  @media (prefers-reduced-motion: reduce) { .new { animation: none; } }
+  #question { flex: 1; display: grid; align-content: center; gap: 24px; padding: 22px 0; }
+  #question-text { font-size: 38px; line-height: 1.25; font-weight: 600; text-wrap: balance; }
+  #question button { font-size: 24px; padding: 12px 24px; }
+  #options { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { font: inherit; font-size: 16px; color: var(--chalk); background: transparent; border: 1px solid var(--dim); border-radius: 8px; padding: 9px 14px; min-height: 44px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--chalk); }
+  button:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.picked { border-color: var(--mark); color: var(--mark); opacity: 1; }
+  footer { flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 12px; }
+  footer button { font-size: 14px; }
+  .bad { color: var(--bad); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header><span id="status" role="status">Connecting to the lesson</span><span id="count"></span></header>
+  <h1 id="title">Blackboard</h1>
+  <main id="drawing" aria-live="polite"><p>The first board is on its way.</p></main>
+  <section id="question" hidden><strong id="question-text"></strong><div id="options"></div><span id="answer-note"></span></section>
+  <footer>
+    <button id="previous" disabled>Previous</button>
+    <button id="next" disabled>Next</button>
+  </footer>
+</div>
+<script type="module">
+/*__EXT_APPS__*/
+const { App } = globalThis.ExtApps;
+const $ = (id) => document.getElementById(id);
+const POLL_MS = 1000;
+
+const app = new App({ name: "Blackboard", version: "0.1.0" }, { availableDisplayModes: ["inline", "fullscreen"] });
+let lessonId = null;
+let steps = [];
+let shown = 0;              // the step on screen, counted from 1
+let inView = true;
+const picked = new Map();   // step -> tapped answer
+
+const make = (tag, className, value) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (value !== undefined) node.textContent = value;
+  return node;
+};
+const same = (a, b) => a && b && a.trim().toLowerCase() === b.trim().toLowerCase();
+
+// ---------- Drawing ----------
+
+function drawBlock(block, highlight) {
+  const mark = (node, value) => { if (same(value, highlight)) node.classList.add("lit"); return node; };
+  if (block.type === "text") return make("p", "", block.text);
+  if (block.type === "code") return make("pre", "", block.text);
+  if (block.type === "bullets") {
+    const list = make("ul");
+    for (const item of block.items) list.append(mark(make("li", "", item), item));
+    return list;
+  }
+  if (block.type === "table") {
+    const table = make("table");
+    block.rows.forEach((row, i) => {
+      const line = make("tr");
+      for (const cell of row) line.append(make(i === 0 ? "th" : "td", "", cell));
+      table.append(line);
+    });
+    return table;
+  }
+  if (block.type === "dots") {
+    const dots = make("div", "dots");
+    const firstCrossed = block.groups.reduce((sum, n) => sum + n, 0) - (block.crossed ?? 0);
+    let drawn = 0;
+    block.groups.forEach((count, i) => {
+      if (i > 0 && block.sign) dots.append(make("span", "arrow", block.sign));
+      const group = make("div", "group");
+      group.style.gridTemplateColumns = `repeat(${count > 6 ? Math.ceil(count / 2) : count}, 24px)`;
+      for (let n = 0; n < count; n++, drawn++) group.append(drawn < firstCrossed ? make("span", "dot") : make("span", "dot crossed", "×"));
+      dots.append(group);
+    });
+    if (block.text) dots.append(make("div", "sum", block.text));
+    return dots;
+  }
+  const row = make("div", "boxes");
+  block.items.forEach((item, i) => {
+    if (i > 0 && (block.connect ?? "none") !== "none") row.append(make("span", "arrow", "→"));
+    row.append(mark(make("div", "box", item), item));
+  });
+  if (block.connect === "loop") row.append(make("div", "back", `↺ then back to "${block.items[0]}"`));
+  return row;
+}
+
+function show(number) {
+  shown = number;
+  const step = steps[number - 1];
+  // A step with keep: true sits on top of the steps before it, back to the last wiped board.
+  let first = number - 1;
+  while (first > 0 && steps[first].keep) first--;
+  const drawing = $("drawing");
+  drawing.replaceChildren();
+  for (let i = first; i < number; i++) {
+    for (const block of steps[i].blocks) {
+      const node = drawBlock(block, step.highlight);
+      if (i === number - 1) node.classList.add("new");
+      drawing.append(node);
+    }
+  }
+  $("title").textContent = step.title;
+  $("count").textContent = `Board ${number} of ${steps.length}`;
+  $("previous").disabled = number <= 1;
+  $("next").disabled = number >= steps.length;
+  showQuestion(step, number);
+}
+
+function showQuestion(step, number) {
+  // A question stands alone: the title and the drawing make room for it.
+  $("question").hidden = !step.question;
+  $("title").hidden = $("drawing").hidden = Boolean(step.question);
+  $("question-text").textContent = step.question ?? "";
+  $("answer-note").textContent = "";
+  $("options").replaceChildren(...(step.options ?? []).map((option) => {
+    const button = make("button", picked.get(number) === option ? "picked" : "", option);
+    button.disabled = picked.has(number);
+    button.addEventListener("click", () => answer(number, option));
+    return button;
+  }));
+}
+
+async function answer(number, option) {
+  picked.set(number, option);
+  showQuestion(steps[number - 1], number);
+  // sendMessage has to run while the tap is fresh, so it goes first.
+  const sent = app.sendMessage({ role: "user", content: [{ type: "text", text: `My answer to "${steps[number - 1].question}" is: ${option}` }] })
+    .then((result) => !result?.isError, () => false);
+  report("answer", option, number);
+  if (!(await sent) && shown === number) $("answer-note").textContent = "Claude did not get your tap. Say your answer aloud.";
+}
+
+$("previous").addEventListener("click", () => show(shown - 1));
+$("next").addEventListener("click", () => show(shown + 1));
+
+// ---------- Talking to the server ----------
+
+function report(event, detail, step) {
+  if (!lessonId) return;
+  app.callServerTool({ name: "board_event", arguments: { lesson_id: lessonId, event, detail, ...(step ? { step } : {}) } }).catch(() => {});
+}
+
+function status(message, bad = false) {
+  if ($("status").textContent !== message) $("status").textContent = message;
+  $("status").classList.toggle("bad", bad);
+}
+
+async function poll() {
+  const onScreen = inView && document.visibilityState === "visible";
+  const result = await app.callServerTool({ name: "board_poll", arguments: { lesson_id: lessonId, have: steps.length, on_screen: onScreen } });
+  if (result.isError) return { stop: true };
+  const fresh = result.structuredContent?.steps ?? [];
+  if (fresh.length) {
+    steps.push(...fresh);
+    show(steps.length);
+  }
+  return { again: fresh.length > 0 };
+}
+
+async function keepPolling() {
+  let failures = 0;
+  while (true) {
+    try {
+      const { stop, again } = await poll();
+      if (stop) return status("This lesson has ended. Ask Claude to start a new one.", true);
+      failures = 0;
+      status("Connected");
+      if (again) continue;    // tells the server at once that the step is drawn
+    } catch {
+      failures++;
+      status("Lost the connection. Trying again.", true);
+    }
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS * Math.min(1 + failures, 10)));
+  }
+}
+
+app.ontoolresult = ({ content }) => {
+  const id = content?.find((c) => c.type === "text")?.text.match(/^lesson_id: (\w+)/)?.[1];
+  if (!id) return status("The lesson did not start. Ask Claude to try again.", true);
+  if (lessonId) return;
+  lessonId = id;
+  keepPolling();
+};
+
+new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; }).observe($("app"));
+
+function fitHost(context) {
+  const inset = context?.safeAreaInsets;
+  if (inset) $("app").style.padding = `${16 + inset.top}px ${16 + inset.right}px ${16 + inset.bottom}px ${16 + inset.left}px`;
+}
+app.onhostcontextchanged = fitHost;
+
+await app.connect();
+fitHost(app.getHostContext());
+</script>
+</body>
+</html>

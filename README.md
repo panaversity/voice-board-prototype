@@ -35,6 +35,7 @@ To see exactly what a step added, compare it with the step before, for example w
 | Step | What it adds |
 | --- | --- |
 | [01: Voice and blackboard](step-01-voice-and-blackboard/) | Claude teaches one lesson aloud and draws on a blackboard, from an address on Cloudflare |
+| [02: Teach, then ask](step-02-teach-then-ask/) | The board shows the teaching. When Claude asks, it is wiped, and only the question is there |
 
 More steps will follow. We plan sign-in with GitHub, a record of what each learner knows, and lessons taken from the whole book and its bootcamps.
 
