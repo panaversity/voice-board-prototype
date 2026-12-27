@@ -16,7 +16,7 @@ A good teacher wipes the board before a question. If the example stays up, the l
 
 - **The board teaches or asks, never both.** First the drawing, and then only the question, in large letters.
 - **The board changes by itself.** One call brings the drawing and its question. The board shows the drawing, waits while Claude explains it, and then shows the question.
-- **The lesson says how long to wait.** Each prepared board has a `say`: the words for the teacher. The server counts them, at about 2.5 words in a second, and tells the board how many seconds the drawing stays up.
+- **The lesson says how long to wait.** Each prepared board has a `say`: the words for the teacher. The server counts them, at about 3 words in a second, and tells the board how many seconds the drawing stays up.
 - **The tool's answer says what to do next.** The rules at the start of a lesson are easy to forget in a long conversation. The answer of a tool arrives at the moment when Claude needs it.
 - **The board opens with a welcome.** The first drawing now waits until the learner has turned on voice mode and says "Start teaching."
 - **A new tool, `ask_question`**, for a question without a drawing before it, such as extra practice.
@@ -73,7 +73,7 @@ Read the changes in this order:
 
 ## Change something
 
-1. **Find the right speed.** Have a lesson, and run `npm run report`. If the question comes before Claude has finished, lower the 2.5 in `speakingSeconds`. If it comes too late, raise it.
+1. **Find the right speed.** Have a lesson, and run `npm run report`. If the question comes before Claude has finished, lower the first 3 in `speakingSeconds`. If it comes too late, raise it. We started with 2.5 words in a second and 5 seconds to start, and the question came a little after Claude had asked it.
 2. **Add a board.** Write a new one at the end of `lesson/boards.json`, with its `say` and its question. Then run `npm test`.
 3. **Give the learner control.** Add a button that shows the question at once, for a learner who is ready early.
 
@@ -92,7 +92,7 @@ Read this project first. On the board, the drawing and the question are shown to
 **2. Give the teacher words, and the board a clock.**
 
 ```text
-Add a field, say, to each prepared board in lesson/boards.json: what a teacher would say about the drawing, in 25 to 45 words. Everything it explains must be on the drawing, so add what is missing. When Claude shows a prepared board, work out the seconds from the number of words, at 2.5 words in a second plus 5 seconds to start. Send the seconds to the board and the words to Claude. For draw_step, let Claude send the seconds.
+Add a field, say, to each prepared board in lesson/boards.json: what a teacher would say about the drawing, in 25 to 45 words. Everything it explains must be on the drawing, so add what is missing. When Claude shows a prepared board, work out the seconds from the number of words, at 3 words in a second plus 3 seconds to start. Send the seconds to the board and the words to Claude. For draw_step, let Claude send the seconds.
 ```
 
 *Check:* read each `say` aloud with a stopwatch. Is the time right?

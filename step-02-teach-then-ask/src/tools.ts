@@ -20,8 +20,9 @@ import type { Drawing, Seen } from "./lessons.ts";
 // `say` is what the teacher says about the drawing. Its length tells the board when to show the question.
 const BOARDS = prepared as (Drawing & { say: string; question: string })[];
 const WELCOME: Drawing = { title: "Let's learn maths", blocks: [{ type: "bullets", items: ["Turn on voice mode.", "Say \"Start teaching.\""] }] };
-// A calm voice says about 2.5 words in a second, and Claude needs a few seconds to start and to respond to the last answer.
-const speakingSeconds = (words: string) => Math.round(words.split(/\s+/).length / 2.5) + 5;
+// Claude's voice says about 3 words in a second, and needs a few seconds to start and to respond to the last answer.
+// If the question comes too late, make this shorter. If it comes before Claude has finished, make it longer.
+const speakingSeconds = (words: string) => Math.round(words.split(/\s+/).length / 3) + 3;
 const BOARD_URI = "ui://voice-board/board.html";
 
 const TEACHING_RULES = `You are teaching aloud, with a blackboard.
@@ -84,7 +85,7 @@ const writes = { readOnlyHint: false, destructiveHint: false, openWorldHint: fal
 
 // Cloudflare runs many copies of this Worker, so we build a new server for every request and keep nothing here.
 export function buildServer(): McpServer {
-  const server = new McpServer({ name: "voice-board", version: "0.7.0" }, { instructions: TEACHING_RULES });
+  const server = new McpServer({ name: "voice-board", version: "0.7.1" }, { instructions: TEACHING_RULES });
 
   registerAppTool(server, "start_lesson", {
     title: "Start a maths lesson on the blackboard",
@@ -119,7 +120,7 @@ export function buildServer(): McpServer {
       highlight: z.string().max(80).optional().describe("The exact text of one box or bullet to light up."),
       question: z.string().max(160).optional().describe("The question you will ask right after the explanation."),
       options: z.array(z.string().max(60)).max(4).optional().describe("Answers the learner may tap."),
-      seconds: z.number().int().min(5).max(60).default(15).describe("How long your explanation takes aloud. You say about 2.5 words in a second."),
+      seconds: z.number().int().min(5).max(60).default(15).describe("How long your explanation takes aloud. You say about 3 words in a second."),
     }),
     annotations: writes,
   }, async ({ lesson_id, ...drawing }) => {
