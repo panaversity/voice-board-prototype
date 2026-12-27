@@ -31,7 +31,7 @@ const TEACHING_RULES = `You are teaching aloud, with a blackboard.
 - Never say that the board is up when a tool says it has not opened, or when the learner cannot see it. Say this once: turn voice mode off, type "teach me math", wait for the board, and then turn voice on again. When they type it, call start_lesson again.
 - Always call the tool first and speak after it, in one turn. Never speak first and call a tool later: the learner would have to say something before you go on.
 - For each idea, call show_board once. Then explain the drawing and ask the question, without a pause. Never stop between the two, and never ask whether the learner is ready.
-- The board wipes itself and shows the question when your explanation should be over. So keep to the length of the prepared words. You may change the words to fit the learner.
+- The board wipes itself and shows the question when your explanation should be over. So say the prepared words as they are, and add nothing before the question except a few words about the last answer.
 - After the question, stop and wait for the answer. When it is right, call show_board for the next board, and then say in a few words that it is right before you explain the new drawing.
 - Use draw_step and ask_question only when no prepared board fits, such as for extra practice or after a wrong answer.
 - Work out every answer yourself before you say that the learner is right or wrong.
@@ -63,7 +63,7 @@ function tellClaude(seen: Seen | null, next: string) {
 
 const ASK_NOW = "Only the question is there. Ask it aloud, then stop and wait for the answer.";
 const explainThenAsk = (question: string, say?: string) =>
-  `Speak now, in one turn, without a pause and without another call.\nFirst explain the drawing${say ? `, in about these words: "${say}"` : "."}\nThen ask: "${question}"\nThe board changes to the question by itself. After the question, stop and wait for the answer.`;
+  `Speak now, in one turn, without a pause and without another call.\nFirst explain the drawing${say ? `, in these words: "${say}"` : "."}\nThen ask: "${question}"\nThe board changes to the question by itself. After the question, stop and wait for the answer.`;
 
 const block = z.object({
   type: z.enum(["text", "bullets", "boxes", "code", "table", "dots"]),
