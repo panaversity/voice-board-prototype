@@ -45,6 +45,7 @@ test("only start_lesson opens a screen, and the board's tools are for the board 
 test("Claude can tell that \"teach me math\" starts the lesson", async () => {
   const { tools } = await client.listTools();
   expect(tools.find((t) => t.name === "start_lesson")!.description).toMatch(/teach me math/);
+  expect(client.getInstructions()).toMatch(/Never say that the board is up when a tool says it has not opened/);
   expect(client.getInstructions()).toMatch(/asks to learn or practise maths, call start_lesson/);
 });
 
@@ -77,8 +78,18 @@ test("show_board puts the prepared board up", async () => {
   expect((await call("show_board", { lesson_id: id, board: boards.length + 1 })).isError).toBe(true);
 });
 
-test("Claude hears when no board answers", async () => {
-  expect(words(await call("draw_step", step(await startLesson())))).toMatch(/has not confirmed step 2\. It has never answered/);
+test("Claude hears when the board never opened, and how to open it", async () => {
+  const answer = words(await call("draw_step", step(await startLesson())));
+  expect(answer).toMatch(/has not confirmed step 2\. It has never answered, so it probably never opened/);
+  expect(answer).toMatch(/turn voice mode off, type "teach me math"/);
+});
+
+test("Claude hears when an open board goes silent", async () => {
+  const id = await startLesson();
+  await poll(id, 0);
+  const answer = words(await call("draw_step", step(id)));
+  expect(answer).toMatch(/has not confirmed step 2\. It last answered \d+ seconds ago/);
+  expect(answer).not.toMatch(/never opened/);
 });
 
 test("Claude hears when the board is out of view", async () => {
@@ -125,6 +136,7 @@ test("Claude gets the whole lesson and the teaching rules", async () => {
   const lesson = words(await call("start_lesson"));
   expect(lesson).toMatch(/Basic maths you can count/);
   expect(lesson).toMatch(/You are teaching aloud/);
+  expect(lesson).toMatch(/It does not open when the learner started by voice/);
 });
 
 test("every sum on the prepared boards is right", () => {

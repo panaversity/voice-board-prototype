@@ -19,8 +19,9 @@ const BOARDS = prepared as Drawing[];
 const BOARD_URI = "ui://voice-board/board.html";
 
 const TEACHING_RULES = `You are teaching aloud, with a blackboard.
-- When the learner asks to learn or practise maths, call start_lesson before you say anything else, unless a lesson is already running.
-- After start_lesson, start speaking at once. The first board is already up, so explain it without calling a tool.
+- When the learner asks to learn or practise maths, call start_lesson before you say anything else, unless a lesson with an open board is already running.
+- After start_lesson, start speaking at once. Explain the first board without calling a tool.
+- Never say that the board is up when a tool says it has not opened, or when the learner cannot see it. Say this once: turn voice mode off, type "teach me math", wait for the board, and then turn voice on again. When they type it, call start_lesson again.
 - For each new idea, make one call first: show_board for the next prepared board. Then explain it aloud in two to four short sentences, and name what you point at.
 - Use draw_step only when a prepared board does not fit, such as a new sum or a second explanation after a wrong answer.
 - End with one short question. Stop, and wait for the learner's answer. Respond to it before you move on.
@@ -45,8 +46,10 @@ function tellClaude(seen: Seen | null) {
   const taps = answers.length ? ` ${answers.join(" ")}` : "";
   if (drawn && onScreen !== false) return text(`Step ${step} is on the board. Now explain it aloud.${taps}`);
   if (drawn) return text(`Step ${step} is drawn, but the board is out of the learner's view. Ask them to scroll to it or open it.${taps}`);
-  const last = silentSeconds === null ? "It has never answered." : `It last answered ${silentSeconds} seconds ago.`;
-  return text(`The board has not confirmed step ${step}. ${last} Explain the idea in words, without pointing at the board, and ask the learner whether they can see it.${taps}`);
+  if (silentSeconds === null) {
+    return text(`The board has not confirmed step ${step}. It has never answered, so it probably never opened. This happens when the lesson was started by voice. Tell the learner to turn voice mode off, type "teach me math", wait for the board, and then turn voice on again. If they prefer to go on without it, explain in words.${taps}`);
+  }
+  return text(`The board has not confirmed step ${step}. It last answered ${silentSeconds} seconds ago. Explain the idea in words, without pointing at the board, and ask the learner whether they can see it.${taps}`);
 }
 
 const block = z.object({
@@ -69,7 +72,7 @@ const writes = { readOnlyHint: false, destructiveHint: false, openWorldHint: fal
 
 // Cloudflare runs many copies of this Worker, so we build a new server for every request and keep nothing here.
 export function buildServer(): McpServer {
-  const server = new McpServer({ name: "voice-board", version: "0.5.2" }, { instructions: TEACHING_RULES });
+  const server = new McpServer({ name: "voice-board", version: "0.5.3" }, { instructions: TEACHING_RULES });
 
   registerAppTool(server, "start_lesson", {
     title: "Start a maths lesson on the blackboard",
@@ -80,7 +83,7 @@ export function buildServer(): McpServer {
   }, async () => {
     const id = await lessons().start(BOARDS[0]);
     // The board reads the lesson_id from this first line.
-    return text(`lesson_id: ${id}\n\nBoard 1 is on the blackboard now. Explain it aloud.\n\n${TEACHING_RULES}\n\nPrepared boards:\n${boardList}\n\n---\n\n${lessonText}`);
+    return text(`lesson_id: ${id}\n\nThe blackboard is opening with board 1 on it. It does not open when the learner started by voice. If they did, first ask whether they can see it. Otherwise explain board 1 aloud.\n\n${TEACHING_RULES}\n\nPrepared boards:\n${boardList}\n\n---\n\n${lessonText}`);
   });
 
   server.registerTool("show_board", {

@@ -1,6 +1,6 @@
 {
   "name": "voice-board-step-01",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "private": true,
   "type": "module",
   "description": "Step 01: Claude teaches aloud and draws on a blackboard",

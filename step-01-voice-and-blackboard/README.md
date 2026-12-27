@@ -16,7 +16,7 @@ The lesson is basic maths: adding, taking away, multiplying and sharing, with do
 
 ## How it works
 
-1. You say "Teach me math". Claude calls `start_lesson`. The board opens with the first drawing on it, and Claude gets the whole lesson.
+1. You type "Teach me math". Claude calls `start_lesson`. The board opens with the first drawing on it, and Claude gets the whole lesson.
 2. Claude explains the drawing aloud and asks you a question.
 3. You answer. Claude calls `show_board` with the number of the next prepared drawing, or `draw_step` to draw something new, such as a new sum for you to try.
 4. The open board asks the server every second whether there is something new. It draws the step and confirms.
@@ -51,9 +51,11 @@ There is no sign-in yet. The long random key at the end of the address is the on
 
 ## Try it
 
-1. Type or say `Teach me math.` The board opens with the first drawing on it.
+1. With voice mode off, type `Teach me math.` Wait until the board opens.
 2. Turn on voice mode and say "Start teaching."
 3. Answer aloud, through to the last board, "2 boxes of 6 eggs".
+
+Type the first message. When we started by voice, Claude taught the lesson but never opened the board.
 
 Then run `npm run report`. It lists each step and how long the board took to draw it.
 
@@ -110,7 +112,7 @@ Add a tool, draw_step, that draws on the board that is already open. Claude open
 **3. Tell the teacher what the learner sees.**
 
 ```text
-Make draw_step wait until the board says the step is drawn, for 4 seconds at most. Then tell Claude one of three things: the step is on the board, the step is drawn but the board is out of the learner's view (scrolled away or in a hidden tab), or the board has not answered. In the last two cases, tell Claude what to do instead of pointing at the board. Write tests for all three cases that run in a local copy of Cloudflare. The MCP handler refuses requests without a Host header, so set one in the tests.
+Make draw_step wait until the board says the step is drawn, for 4 seconds at most. Then tell Claude one of three things: the step is on the board, the step is drawn but the board is out of the learner's view (scrolled away or in a hidden tab), or the board has not answered. A board that never opened also counts as one that has not answered. In the last two cases, tell Claude what to do instead of pointing at the board. Write tests for all three cases that run in a local copy of Cloudflare. The MCP handler refuses requests without a Host header, so set one in the tests.
 ```
 
 *Check:* the tests pass, and one of them fails when you remove the wait.
@@ -146,6 +148,7 @@ Now compare this folder with ../step-01-voice-and-blackboard. List the three mos
 - Anyone who has the address can use it, because there is no sign-in.
 - The tutor forgets you when the lesson ends.
 - It knows only this one lesson.
+- The board opens only when you start by typing, not by voice.
 - Lessons and their logs are deleted after 30 days, when a new lesson starts.
 
 The next steps fix these one by one.
